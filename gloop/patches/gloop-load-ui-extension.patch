@@ -1,0 +1,20 @@
+--- a/chrome/browser/extensions/component_loader.cc
++++ b/chrome/browser/extensions/component_loader.cc
+@@ -725,6 +725,17 @@
+     Add(pdf_extension_util::GetManifest(),
+         base::FilePath(FILE_PATH_LITERAL("pdf")));
+ #endif  // BUILDFLAG(ENABLE_PDF)
++    // Gloop: Gloop's own features (home page, AI card, settings...) ship next
++    // to chrome.exe in gloop/ui and load as a built-in extension.
++    base::FilePath gloop_exe_dir;
++    if (base::PathService::Get(base::DIR_EXE, &gloop_exe_dir)) {
++      const base::FilePath gloop_ui =
++          gloop_exe_dir.Append(FILE_PATH_LITERAL("gloop"))
++              .Append(FILE_PATH_LITERAL("ui"));
++      if (base::PathExists(gloop_ui.Append(extensions::kManifestFilename))) {
++        AddOrReplace(gloop_ui);
++      }
++    }
+   }
+ 
+   AddDefaultComponentExtensionsWithBackgroundPages(skip_session_components);
