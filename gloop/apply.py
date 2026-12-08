@@ -7,6 +7,16 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 
+
+def read(path):
+    with open(path, encoding='utf-8', newline='') as f:
+        return f.read()
+
+
+def write(path, text):
+    with open(path, 'w', encoding='utf-8', newline='') as f:
+        f.write(text)
+
 BRANDING = {
     'COMPANY_FULLNAME': 'Gloop',
     'COMPANY_SHORTNAME': 'Gloop',
@@ -20,12 +30,12 @@ BRANDING = {
 
 def branding(src):
     path = src / 'chrome' / 'app' / 'theme' / 'chromium' / 'BRANDING'
-    text = path.read_text(encoding='utf-8')
+    text = read(path)
     for key, value in BRANDING.items():
         text, n = re.subn(r'^%s=.*$' % key, '%s=%s' % (key, value), text, flags=re.M)
         if n != 1:
             raise SystemExit('gloop: BRANDING key %s not found' % key)
-    path.write_text(text, encoding='utf-8')
+    write(path, text)
     print('gloop: branding set')
 
 
@@ -39,10 +49,96 @@ def icons(src):
     print('gloop: icon set')
 
 
+# Places where Chromium's UI says its own name. "The Chromium Authors" (credits) and
+# ChromiumOS stay. Translations of changed strings fall back to English
+# (fallback_to_english="true"), so every language reads "Gloop".
+NAME_FILES = (
+    'chrome/app/chromium_strings.grd',
+    'chrome/app/settings_chromium_strings.grdp',
+    'components/components_chromium_strings.grd',
+)
+NAME_WORD = re.compile(r'\bChromium\b(?! Authors| OS\b)')
+MESSAGE = re.compile(r'(<message\b[^>]*>)(.*?)(</message>)', re.S)
+
+
+def names(src):
+    total = 0
+    for rel in NAME_FILES:
+        path = src / rel
+        text = read(path)
+        count = [0]
+
+        def body(m):
+            new, n = NAME_WORD.subn('Gloop', m.group(2))
+            count[0] += n
+            return m.group(1) + new + m.group(3)
+
+        text = MESSAGE.sub(body, text)
+        if count[0] == 0:
+            raise SystemExit('gloop: no product name found in %s' % rel)
+        write(path, text)
+        total += count[0]
+    print('gloop: product name set in %d strings' % total)
+
+
+# Defaults that keep Gloop close to zero work in the background (see PLAN.md).
+FEATURES_ON = (
+    # Background tabs beyond the 5 most recent freeze (thawed 5 s a minute so they stay
+    # current), and stay frozen when memory is critically low.
+    ('components/performance_manager/features.cc', 'kInfiniteTabsFreezing'),
+    ('components/performance_manager/features.cc', 'kDisablePeriodicUnfreezeOnCriticalMemoryPressure'),
+    # Discard a tab before Windows runs out of commit space (8 GB machines).
+    ('components/performance_manager/features.cc', 'kDiscardOnCommitLimit'),
+    # Small cross-site frames nobody touched (mostly ads) get low priority, fewer frames
+    # and fewer timer wake-ups.
+    ('components/performance_manager/features.cc', 'kUnimportantFramesPriority'),
+    ('components/performance_manager/features.cc', 'kThrottleUnimportantFrameRate'),
+    ('third_party/blink/common/features.cc', 'kThrottleUnimportantFrameTimers'),
+)
+
+# Exact source edits: (file, old, new). Each old text must appear exactly once.
+EDITS = (
+    # Frozen tabs give their memory back (on by default only on Android upstream).
+    ('third_party/blink/common/features.cc',
+     re.compile(r'BASE_FEATURE\(kMemoryPurgeOnFreeze,\s*#if BUILDFLAG\(IS_ANDROID\)\s*'
+                r'base::FEATURE_ENABLED_BY_DEFAULT\s*#else\s*base::FEATURE_DISABLED_BY_DEFAULT\s*#endif\s*\);'),
+     'BASE_FEATURE(kMemoryPurgeOnFreeze, base::FEATURE_ENABLED_BY_DEFAULT);'),
+    # Memory Saver on from the start.
+    ('components/performance_manager/user_tuning/prefs.cc',
+     re.compile(r'kMemorySaverModeState, static_cast<int>\(MemorySaverModeState::kDisabled\)\);'),
+     'kMemorySaverModeState, static_cast<int>(MemorySaverModeState::kEnabled));'),
+    # Nothing keeps running after the last window closes.
+    ('chrome/browser/background/extensions/background_mode_manager.cc',
+     re.compile(r'RegisterBooleanPref\(prefs::kBackgroundModeEnabled, true\);'),
+     'RegisterBooleanPref(prefs::kBackgroundModeEnabled, false);'),
+)
+
+
+def defaults(src):
+    for rel, name in FEATURES_ON:
+        path = src / rel
+        text = read(path)
+        pat = re.compile(r'(BASE_FEATURE\(\s*%s\s*,\s*(?:"[^"]*"\s*,\s*)?)base::FEATURE_DISABLED_BY_DEFAULT(\s*\))' % name)
+        text, n = pat.subn(r'\1base::FEATURE_ENABLED_BY_DEFAULT\2', text)
+        if n != 1:
+            raise SystemExit('gloop: feature %s not found off in %s' % (name, rel))
+        write(path, text)
+    for rel, pat, new in EDITS:
+        path = src / rel
+        text = read(path)
+        text, n = pat.subn(lambda m: new, text)
+        if n != 1:
+            raise SystemExit('gloop: edit not found in %s: %s' % (rel, pat.pattern[:60]))
+        write(path, text)
+    print('gloop: %d features on, %d defaults changed' % (len(FEATURES_ON), len(EDITS)))
+
+
 def main(src):
     src = Path(src)
     branding(src)
     icons(src)
+    names(src)
+    defaults(src)
 
 
 if __name__ == '__main__':

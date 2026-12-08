@@ -32,6 +32,11 @@ jobs:
                   m = re.match(r'^(?:---|\+\+\+) [ab]/(\S+)', line)
                   if m:
                       files.add(m.group(1))
+          import apply  # Gloop's own edits run after the patches; check those files too.
+          files.update(['chrome/app/theme/chromium/BRANDING', 'chrome/app/theme/chromium/win/chromium.ico'])
+          files.update(rel for rel in apply.NAME_FILES)
+          files.update(rel for rel, _ in apply.FEATURES_ON)
+          files.update(rel for rel, _, _ in apply.EDITS)
           v = open('ungoogled-chromium/chromium_version.txt').read().strip()
           open('version.txt', 'w').write(v)
           with open('files.txt', 'w') as f:
@@ -50,3 +55,5 @@ jobs:
           find src -type f | wc -l
       - name: Apply the patches
         run: python3 gloop/series.py src --check
+      - name: Apply Gloop's edits
+        run: python3 gloop/apply.py src
