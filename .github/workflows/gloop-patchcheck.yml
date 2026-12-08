@@ -1,0 +1,52 @@
+name: gloop-patchcheck
+# Fast check (about 15 minutes) that every patch still applies, before spending
+# 30+ hours on a full Windows build. Only the files the patches touch are unpacked.
+on:
+  workflow_dispatch:
+  push:
+    branches: [master]
+    paths:
+      - 'gloop/**'
+      - 'patches/**'
+      - 'ungoogled-chromium'
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: 'recursive'
+      - name: Files the patches touch
+        run: |
+          python3 - <<'EOF'
+          import re, sys
+          sys.path.insert(0, 'gloop')
+          import series
+          files = set()
+          for p in series.patch_list():
+              for line in p.read_text(encoding='utf-8', errors='replace').splitlines():
+                  m = re.match(r'^(?:---|\+\+\+) [ab]/(\S+)', line)
+                  if m:
+                      files.add(m.group(1))
+          v = open('ungoogled-chromium/chromium_version.txt').read().strip()
+          open('version.txt', 'w').write(v)
+          with open('files.txt', 'w') as f:
+              for x in sorted(files):
+                  f.write('chromium-%s/%s\n' % (v, x))
+          print(len(files), 'files, Chromium', v)
+          EOF
+      - name: Download and unpack those files
+        run: |
+          V=$(cat version.txt)
+          mkdir -p src
+          curl -sSfL "https://commondatastorage.googleapis.com/chromium-browser-official/chromium-$V-lite.tar.xz" \
+            | tar -xJ -C src --strip-components=1 -T files.txt 2>tar.log || true
+          grep -v 'Not found in archive' tar.log | grep -v 'Exiting with failure' || true
+          echo "missing from tarball:"; grep 'Not found in archive' tar.log | sed 's/.*: //' | head -50 || true
+          find src -type f | wc -l
+      - name: Apply the patches
+        run: python3 gloop/series.py src --check

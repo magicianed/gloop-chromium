@@ -1,0 +1,18 @@
+# ungoogled-chromium patches Gloop leaves out, so these keep working:
+# Chrome Web Store installs and updates
+core/ungoogled-chromium/disable-webstore-urls.patch
+# component updates (Widevine DRM for Netflix/Spotify), spellcheck dictionaries
+core/ungoogled-chromium/block-requests.patch
+# web push notifications
+core/ungoogled-chromium/disable-gcm.patch
+# Google stays the default search engine (Gloop's AI card lives on Google)
+core/ungoogled-chromium/replace-google-search-engine-with-nosearch.patch
+core/ungoogled-chromium/disable-google-host-detection.patch
+core/ungoogled-chromium/block-trk-and-subdomains.patch
+core/ungoogled-chromium/disable-untraceable-urls.patch
+core/ungoogled-chromium/disable-fonts-googleapis-references.patch
+# Chrome behaviour: downloads save straight to Downloads, Windows marks downloaded files
+extra/iridium-browser/prefs-always-prompt-for-download-directory-by-defaul.patch
+extra/ungoogled-chromium/disable-download-quarantine.patch
+# "Sign in with Google" on websites
+extra/ungoogled-chromium/disable-fedcm-by-default.patch
