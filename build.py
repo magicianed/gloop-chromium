@@ -236,6 +236,9 @@ def main():
             patch_bin_path=(source_tree / _PATCH_BIN_RELPATH)
         )
 
+        # Gloop branding and changes
+        subprocess.run([sys.executable, str(_ROOT_DIR / 'gloop' / 'apply.py'), str(source_tree)], check=True)
+
         # Substitute domains
         domain_substitution_list = (_ROOT_DIR / 'ungoogled-chromium' / 'domain_substitution.list') if args.tarball else (_ROOT_DIR  / 'domain_substitution.list')
         domain_substitution.apply_substitution(
