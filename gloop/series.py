@@ -70,6 +70,10 @@ def main():
                '-r', '-', '-i', str(p), '-d', args.src]
         r = subprocess.run(cmd, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
         name = str(p.relative_to(ROOT))
+        if r.returncode != 0 and args.check and "can't find file to patch" in r.stdout:
+            # The fast check only unpacks the source tarball; some files exist only in a full checkout
+            print('skip', name, '(file not in the source tarball)')
+            continue
         if r.returncode != 0:
             failed.append(name)
             print('FAIL', name)
