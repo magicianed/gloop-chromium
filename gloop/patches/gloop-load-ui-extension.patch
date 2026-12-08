@@ -1,18 +1,30 @@
 --- a/chrome/browser/extensions/component_loader.cc
 +++ b/chrome/browser/extensions/component_loader.cc
-@@ -725,6 +725,17 @@
+@@ -10,6 +10,7 @@
+ 
+ #include "base/command_line.h"
+ #include "base/feature_list.h"
++#include "base/files/file_enumerator.h"
+ #include "base/files/file_util.h"
+ #include "base/functional/bind.h"
+ #include "base/functional/callback.h"
+@@ -725,6 +726,21 @@
      Add(pdf_extension_util::GetManifest(),
          base::FilePath(FILE_PATH_LITERAL("pdf")));
  #endif  // BUILDFLAG(ENABLE_PDF)
-+    // Gloop: Gloop's own features (home page, AI card, settings...) ship next
-+    // to chrome.exe in gloop/ui and load as a built-in extension.
++    // Gloop: Gloop's own features (home page, AI card, settings...) and its ad
++    // blocker ship next to chrome.exe, one folder each under gloop\, and load
++    // as built-in extensions.
 +    base::FilePath gloop_exe_dir;
 +    if (base::PathService::Get(base::DIR_EXE, &gloop_exe_dir)) {
-+      const base::FilePath gloop_ui =
-+          gloop_exe_dir.Append(FILE_PATH_LITERAL("gloop"))
-+              .Append(FILE_PATH_LITERAL("ui"));
-+      if (base::PathExists(gloop_ui.Append(extensions::kManifestFilename))) {
-+        AddOrReplace(gloop_ui);
++      base::FileEnumerator gloop_dirs(
++          gloop_exe_dir.Append(FILE_PATH_LITERAL("gloop")),
++          /*recursive=*/false, base::FileEnumerator::DIRECTORIES);
++      for (base::FilePath dir = gloop_dirs.Next(); !dir.empty();
++           dir = gloop_dirs.Next()) {
++        if (base::PathExists(dir.Append(extensions::kManifestFilename))) {
++          AddOrReplace(dir);
++        }
 +      }
 +    }
    }
