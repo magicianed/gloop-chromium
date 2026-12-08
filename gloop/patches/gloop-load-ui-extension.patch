@@ -13,7 +13,7 @@
          base::FilePath(FILE_PATH_LITERAL("pdf")));
  #endif  // BUILDFLAG(ENABLE_PDF)
 +    // Gloop: Gloop's own features (home page, AI card, settings...) and its ad
-+    // blocker ship next to chrome.exe, one folder each under gloop\, and load
++    // blocker ship next to chrome.exe, one folder each under gloop/, and load
 +    // as built-in extensions.
 +    base::FilePath gloop_exe_dir;
 +    if (base::PathService::Get(base::DIR_EXE, &gloop_exe_dir)) {
