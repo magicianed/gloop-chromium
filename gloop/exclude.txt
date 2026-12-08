@@ -16,3 +16,6 @@ extra/iridium-browser/prefs-always-prompt-for-download-directory-by-defaul.patch
 extra/ungoogled-chromium/disable-download-quarantine.patch
 # "Sign in with Google" on websites
 extra/ungoogled-chromium/disable-fedcm-by-default.patch
+# Chrome's defaults: password manager, address and card autofill, search suggestions,
+# standard preloading. (Background mode stays off through gloop/apply.py.)
+extra/inox-patchset/0006-modify-default-prefs.patch
