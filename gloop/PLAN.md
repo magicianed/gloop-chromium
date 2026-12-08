@@ -32,8 +32,11 @@ runs. Order: `gloop/series.py`.
 | Site compat (present as Edge/Firefox per site) | Gloop extension (declarativeNetRequest UA + content script) |
 | YouTube Return Dislike | Gloop extension |
 | PiP bubble on leaving a video tab | Chromium auto-PiP (kAutoPictureInPicture) + Gloop extension controls |
-| Look: bubble tabs, pill, rounded window | native Views patches (gloop/patches) |
-| Game mode, background trimming, EcoQoS | native patches + Chromium Energy/Memory Saver defaults |
+| Look: bubble tabs (40 px pills, no separators) | `gloop-bubble-tabs.patch` |
+| Rounded window, square when snapped/maximized | Windows 11 does this for every window |
+| Gloop colors, light/dark | browser color seed in initial_preferences (installer) |
+| Run on the iGPU | per-app GPU preference written by the installer |
+| Game mode, background trimming, EcoQoS | window occlusion (a game covering Gloop hides every tab) + EcoQoS for background processes (Chromium) + `apply.py` defaults: Memory Saver, tab freezing, memory purge, ad-frame throttling, no background mode |
 | Import from Chrome/Edge/Firefox | Chromium's own importer (Firefox, Edge via bookmarks) |
 | Updates | Gloop's own updater against gloop-releases |
 

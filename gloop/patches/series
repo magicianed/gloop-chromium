@@ -1,3 +1,4 @@
 # Gloop patches, applied in order after the ungoogled and Windows ones
 gloop-load-ui-extension.patch
 gloop-install-names.patch
+gloop-bubble-tabs.patch
