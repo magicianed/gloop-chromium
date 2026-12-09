@@ -111,7 +111,21 @@ EDITS = (
     ('chrome/browser/background/extensions/background_mode_manager.cc',
      re.compile(r'RegisterBooleanPref\(prefs::kBackgroundModeEnabled, true\);'),
      'RegisterBooleanPref(prefs::kBackgroundModeEnabled, false);'),
+    # Picture-in-picture by itself when you leave a tab with a video playing (Settings can turn
+    # it off): Chromium's browser-started auto PiP, which finds the page's main visible video,
+    # allowed everywhere instead of asking each site.
+    ('third_party/blink/renderer/platform/runtime_enabled_features.json5',
+     re.compile(r'(name: "BrowserInitiatedAutomaticPictureInPicture",\s*public: true,\s*status: )"experimental"'),
+     None),
+    ('third_party/blink/renderer/platform/runtime_enabled_features.json5',
+     re.compile(r'(name: "AutoPictureInPictureVideoHeuristics",\s*status: )"experimental"'),
+     None),
+    ('components/content_settings/core/browser/content_settings_registry.cc',
+     re.compile(r'("auto-picture-in-picture", )CONTENT_SETTING_ASK'),
+     None),
 )
+# Edits whose replacement is None keep the captured start and change only the value after it.
+STABLE = {'"experimental"': '"stable"', 'CONTENT_SETTING_ASK': 'CONTENT_SETTING_ALLOW'}
 
 
 def defaults(src):
@@ -126,7 +140,10 @@ def defaults(src):
     for rel, pat, new in EDITS:
         path = src / rel
         text = read(path)
-        text, n = pat.subn(lambda m: new, text)
+        if new is None:
+            text, n = pat.subn(lambda m: m.group(1) + STABLE[m.group(0)[len(m.group(1)):]], text)
+        else:
+            text, n = pat.subn(lambda m: new, text)
         if n != 1:
             raise SystemExit('gloop: edit not found in %s: %s' % (rel, pat.pattern[:60]))
         write(path, text)
