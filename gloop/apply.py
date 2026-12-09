@@ -123,6 +123,26 @@ EDITS = (
     ('components/content_settings/core/browser/content_settings_registry.cc',
      re.compile(r'("auto-picture-in-picture", )CONTENT_SETTING_ASK'),
      None),
+    # chrome.history.addUrl takes an optional title and time, so Gloop can bring your history over
+    # from Electron Gloop with its dates (a time can only be in the past).
+    ('chrome/common/extensions/api/history.json',
+     re.compile(r'("id": "UrlDetails",\s*"type": "object",\s*"properties": \{\s*"url": \{[^{}]*\})'),
+     lambda m: m.group(1) + ',\n'
+     '          "title": {"type": "string", "optional": true, "description": "addUrl: the page title."},\n'
+     '          "visitTime": {"type": "number", "optional": true, "description": "addUrl: when it was visited, in milliseconds since the epoch; not later than now."}'),
+    ('chrome/browser/extensions/api/history/history_api.cc',
+     re.compile(r'  hs->AddPage\(url, base::Time::Now\(\), history::SOURCE_EXTENSION\);\n'),
+     '  base::Time time = base::Time::Now();\n'
+     '  if (params->details.visit_time && *params->details.visit_time > 0) {\n'
+     '    base::Time given = GetTime(*params->details.visit_time);\n'
+     '    if (given < time) {\n'
+     '      time = given;\n'
+     '    }\n'
+     '  }\n'
+     '  hs->AddPage(url, time, history::SOURCE_EXTENSION);\n'
+     '  if (params->details.title && !params->details.title->empty()) {\n'
+     '    hs->SetPageTitle(url, base::UTF8ToUTF16(*params->details.title));\n'
+     '  }\n'),
 )
 # Edits whose replacement is None keep the captured start and change only the value after it.
 STABLE = {'"experimental"': '"stable"', 'CONTENT_SETTING_ASK': 'CONTENT_SETTING_ALLOW'}
@@ -142,6 +162,8 @@ def defaults(src):
         text = read(path)
         if new is None:
             text, n = pat.subn(lambda m: m.group(1) + STABLE[m.group(0)[len(m.group(1)):]], text)
+        elif callable(new):
+            text, n = pat.subn(new, text)
         else:
             text, n = pat.subn(lambda m: new, text)
         if n != 1:
