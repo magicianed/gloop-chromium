@@ -94,6 +94,14 @@ FEATURES_ON = (
     ('components/performance_manager/features.cc', 'kUnimportantFramesPriority'),
     ('components/performance_manager/features.cc', 'kThrottleUnimportantFrameRate'),
     ('third_party/blink/common/features.cc', 'kThrottleUnimportantFrameTimers'),
+    # Housekeeping work waits while a page loads or you type/scroll, so those stay smooth
+    # (it still gets 30 s of every 5 min, so nothing starves).
+    ('components/performance_manager/features.cc', 'kEnableBestEffortTaskInhibitingPolicy'),
+    # The page you're loading gets the CPU first; tabs you close go away quickly.
+    ('components/performance_manager/features.cc', 'kPMLoadingPageVoterV2'),
+    ('components/performance_manager/features.cc', 'kBoostClosingTabs'),
+    # JavaScript in hidden tabs runs at the lowest priority.
+    ('content/public/common/content_features.cc', 'kIsolatesPriorityBestEffortWhenHidden'),
 )
 
 # Exact source edits: (file, old, new). Each old text must appear exactly once.
@@ -107,6 +115,10 @@ EDITS = (
     ('components/performance_manager/user_tuning/prefs.cc',
      re.compile(r'kMemorySaverModeState, static_cast<int>\(MemorySaverModeState::kDisabled\)\);'),
      'kMemorySaverModeState, static_cast<int>(MemorySaverModeState::kEnabled));'),
+    # Frames scrolled out of view (mostly ads) get background priority.
+    ('components/performance_manager/features.cc',
+     re.compile(r'"rendered_out_of_view_is_not_visible", false\}'),
+     '"rendered_out_of_view_is_not_visible", true}'),
     # Nothing keeps running after the last window closes.
     ('chrome/browser/background/extensions/background_mode_manager.cc',
      re.compile(r'RegisterBooleanPref\(prefs::kBackgroundModeEnabled, true\);'),
