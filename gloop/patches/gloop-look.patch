@@ -473,3 +473,128 @@
  }
  
  void WindowsCaptionButton::PaintButtonContents(gfx::Canvas* canvas) {
+--- /dev/null
++++ b/chrome/app/vector_icons/gloop_logo.icon
+@@ -0,0 +1,24 @@
++// Copyright 2026 The Gloop Authors
++// Use of this source code is governed by a BSD-style license that can be
++// found in the LICENSE file.
++
++// Gloop's blob logo with its shine cut out, so the shine shows the frame.
++
++CANVAS_DIMENSIONS, 24,
++MOVE_TO, 10, 3.5,
++CUBIC_TO, 14.5, 3.5, 17.5, 6.6, 17.5, 10.6,
++CUBIC_TO, 17.5, 12.4, 18.4, 13.3, 19.6, 14.1,
++CUBIC_TO, 21.4, 15.3, 21.8, 17.6, 20.5, 19.3,
++CUBIC_TO, 19.2, 21, 16.8, 21.1, 15.3, 19.8,
++CUBIC_TO, 14.2, 18.8, 13.2, 18.2, 11.2, 18.4,
++CUBIC_TO, 6.5, 18.9, 2.5, 15.4, 2.5, 11,
++CUBIC_TO, 2.5, 6.8, 5.8, 3.5, 10, 3.5,
++CLOSE,
++NEW_PATH,
++PATH_MODE_CLEAR,
++MOVE_TO, 8.61, 9.1,
++CUBIC_TO, 8, 10.15, 6.97, 10.69, 6.3, 10.31,
++CUBIC_TO, 5.63, 9.92, 5.58, 8.75, 6.19, 7.7,
++CUBIC_TO, 6.8, 6.65, 7.83, 6.11, 8.5, 6.49,
++CUBIC_TO, 9.17, 6.88, 9.22, 8.05, 8.61, 9.1,
++CLOSE
+--- a/chrome/app/vector_icons/BUILD.gn
++++ b/chrome/app/vector_icons/BUILD.gn
+@@ -61,6 +61,7 @@
+     "bottom_panel_close.icon",
+     "bottom_panel_close_old.icon",
+     "browser_logo_old.icon",
++    "gloop_logo.icon",
+     "browser_tools_chrome_refresh_old.icon",
+     "browser_tools_error_old.icon",
+     "browser_tools_old.icon",
+--- a/chrome/browser/ui/views/frame/horizontal_tab_strip_region_view.h
++++ b/chrome/browser/ui/views/frame/horizontal_tab_strip_region_view.h
+@@ -130,6 +130,8 @@
+   raw_ptr<TabStripScrollContainer> tab_strip_scroll_container_ = nullptr;
+   raw_ptr<TabStripComboButton> combo_button_ = nullptr;
+   raw_ptr<views::Button> new_tab_button_ = nullptr;
++  // Gloop: the Gloop logo at the left of the tab strip; takes you home.
++  raw_ptr<views::View> gloop_home_button_ = nullptr;
+ 
+   std::unique_ptr<views::ActionViewController> action_view_controller_;
+ 
+--- a/chrome/browser/ui/views/frame/horizontal_tab_strip_region_view.cc
++++ b/chrome/browser/ui/views/frame/horizontal_tab_strip_region_view.cc
+@@ -9,6 +9,8 @@
+ #include "base/task/single_thread_task_runner.h"
+ #include "build/build_config.h"
+ #include "build/buildflag.h"
++#include "chrome/app/chrome_command_ids.h"
++#include "chrome/app/vector_icons/vector_icons.h"
+ #include "chrome/browser/glic/public/glic_enabling.h"
+ #include "chrome/browser/ui/actions/chrome_action_id.h"
+ #include "chrome/browser/ui/browser_actions.h"
+@@ -42,6 +44,8 @@
+ #include "chrome/browser/ui/views/tabs/tab_strip_controller.h"
+ #include "chrome/browser/ui/views/tabs/tab_strip_nudge_button.h"
+ #include "chrome/browser/ui/views/tabs/tab_style_views.h"
++#include "chrome/browser/ui/color/chrome_color_id.h"
++#include "chrome/browser/ui/views/toolbar/toolbar_ink_drop_util.h"
+ #include "chrome/browser/ui/views/toolbar/toolbar_view.h"
+ #include "chrome/browser/ui/web_applications/app_browser_controller.h"
+ #include "chrome/common/buildflags.h"
+@@ -61,7 +65,10 @@
+ #include "ui/views/accessible_pane_view.h"
+ #include "ui/views/actions/action_view_controller.h"
+ #include "ui/views/border.h"
++#include "ui/base/models/image_model.h"
+ #include "ui/views/cascading_property.h"
++#include "ui/views/controls/button/image_button.h"
++#include "ui/views/controls/highlight_path_generator.h"
+ #include "ui/views/interaction/view_subregion_anchor.h"
+ #include "ui/views/layout/flex_layout.h"
+ #include "ui/views/layout/flex_layout_types.h"
+@@ -198,6 +205,34 @@
+     }
+   }
+ 
++  // Gloop: the Gloop logo at the left of the tab strip takes you home, like
++  // Electron Gloop's Home button.
++  if (browser &&
++      (browser->GetType() == BrowserWindowInterface::Type::TYPE_NORMAL)) {
++    auto home = std::make_unique<views::ImageButton>(base::BindRepeating(
++        [](BrowserView* view) {
++          chrome::ExecuteCommand(view->browser(), IDC_HOME);
++        },
++        base::Unretained(browser_view)));
++    home->SetImageModel(
++        views::Button::STATE_NORMAL,
++        ui::ImageModel::FromVectorIcon(
++            kGloopLogoIcon, kColorTabForegroundActiveFrameActive, 26));
++    home->SetImageHorizontalAlignment(views::ImageButton::ALIGN_CENTER);
++    home->SetImageVerticalAlignment(views::ImageButton::ALIGN_MIDDLE);
++    home->SetPreferredSize(gfx::Size(40, 40));
++    home->SetTooltipText(l10n_util::GetStringUTF16(IDS_TOOLTIP_HOME));
++    home->GetViewAccessibility().SetName(
++        l10n_util::GetStringUTF16(IDS_ACCNAME_HOME));
++    ConfigureInkDrop(home.get(),
++                     std::make_unique<views::CircleHighlightPathGenerator>(
++                         gfx::Insets()));
++    home->SetProperty(views::kCrossAxisAlignmentKey,
++                      views::LayoutAlignment::kCenter);
++    home->SetProperty(views::kMarginsKey, gfx::Insets::TLBR(0, 10, 0, 6));
++    gloop_home_button_ = AddChildView(std::move(home));
++  }
++
+   tab_strip_ = AddChildView(CreateTabStrip(this, browser_view));
+ 
+   // Allow the |tab_strip_| to grow into the free space available in
+@@ -305,6 +340,10 @@
+ views::View::Views HorizontalTabStripRegionViewOld::GetChildrenInZOrder() {
+   views::View::Views children;
+ 
++  if (gloop_home_button_) {
++    children.emplace_back(gloop_home_button_.get());
++  }
++
+   if (tab_strip_) {
+     children.emplace_back(tab_strip_.get());
+   }

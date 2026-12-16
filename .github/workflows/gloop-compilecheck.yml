@@ -23,6 +23,7 @@ jobs:
           import os, re, pathlib
           root = pathlib.Path('gloop')
           srcs = set()
+          raw = set()
           for p in (root / 'patches').glob('*.patch'):
               for line in p.read_text(encoding='utf-8', errors='replace').splitlines():
                   m = re.match(r'^\+\+\+ b/(\S+\.(?:cc|mm))$', line)
@@ -32,9 +33,11 @@ jobs:
           if extra.exists():
               for line in extra.read_text(encoding='utf-8').splitlines():
                   line = line.strip()
-                  if line and not line.startswith('#'):
+                  if line.startswith('ninja:'):
+                      raw.add(line[len('ninja:'):].strip())
+                  elif line and not line.startswith('#'):
                       srcs.add(line)
-          targets = ' '.join('../../%s^' % s for s in sorted(srcs))
+          targets = ' '.join(['../../%s^' % s for s in sorted(srcs)] + sorted(raw))
           print(targets.replace(' ', '\n'))
           with open(os.environ['GITHUB_ENV'], 'a') as f:
               f.write('GLOOP_NINJA_TARGETS=%s\n' % targets)
