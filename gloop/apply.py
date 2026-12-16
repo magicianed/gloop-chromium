@@ -46,7 +46,19 @@ def icons(src):
         if not dst.exists():
             raise SystemExit('gloop: missing %s' % dst)
         shutil.copyfile(HERE / 'gloop.ico', dst)
+    # The logo Chromium shows in its own pages and dialogs.
+    for rel, size in LOGO_FILES:
+        dst = src / rel
+        if not dst.exists():
+            raise SystemExit('gloop: missing %s' % dst)
+        shutil.copyfile(HERE / 'logo' / ('logo_%d.png' % size), dst)
     print('gloop: icon set')
+
+
+LOGO_FILES = tuple(
+    [('chrome/app/theme/chromium/product_logo_%d.png' % s, s) for s in (16, 24, 48, 64, 128, 256)] +
+    [('chrome/app/theme/default_100_percent/chromium/product_logo_%d.png' % s, s) for s in (16, 32)] +
+    [('chrome/app/theme/default_200_percent/chromium/product_logo_%d.png' % s, 2 * s) for s in (16, 32)])
 
 
 # Places where Chromium's UI says its own name. "The Chromium Authors" (credits) and
