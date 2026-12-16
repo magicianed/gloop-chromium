@@ -357,7 +357,7 @@ def main():
     # keep going after errors so every error shows up, and stop there.
     gloop_targets = os.environ.get('GLOOP_NINJA_TARGETS', '').split()
     if gloop_targets:
-        ret = subprocess.run(ninja_commandline + ['-k', '0'] + gloop_targets).returncode
+        ret = subprocess.run([str(a) for a in ninja_commandline] + ['-k', '0'] + gloop_targets).returncode
         sys.exit(ret)
 
     ninja_commandline.append('chrome')
