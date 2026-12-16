@@ -1,2 +1,3 @@
 # Extra C++ files for gloop-compilecheck (files apply.py changes, or that include a changed header)
 chrome/browser/themes/theme_service.cc
+chrome/browser/ui/browser_ui_prefs.cc
