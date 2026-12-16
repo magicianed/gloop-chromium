@@ -635,3 +635,20 @@
    const int icon_size = GetIconSize();
  
    for (auto state : kButtonStates) {
+--- a/ui/gfx/platform_font_skia.cc
++++ b/ui/gfx/platform_font_skia.cc
+@@ -168,6 +168,14 @@
+   size_pixels = system_font.GetFontSize();
+   style = system_font.GetStyle();
+   weight = system_font.GetWeight();
++  // Gloop: the browser's own UI uses Nunito (installed per user by Gloop's
++  // installer), a little bigger and bolder like Gloop's old look. Without
++  // the font, the Windows UI font stays.
++  if (skia::MakeTypefaceFromName("Nunito", SkFontStyle(700, SkFontStyle::kNormal_Width, SkFontStyle::kUpright_Slant))) {
++    family = "Nunito";
++    size_pixels += 1;
++    weight = Font::Weight::BOLD;
++  }
+ #endif  // BUILDFLAG(IS_WIN)
+ 
+ #if BUILDFLAG(IS_LINUX)
