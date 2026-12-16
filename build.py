@@ -357,8 +357,12 @@ def main():
     # keep going after errors so every error shows up, and stop there.
     gloop_targets = os.environ.get('GLOOP_NINJA_TARGETS', '').split()
     if gloop_targets:
-        ret = subprocess.run([str(a) for a in ninja_commandline] + ['-k', '0'] + gloop_targets).returncode
-        sys.exit(ret)
+        # Same environment as the real build (Visual Studio vars, local toolchain).
+        try:
+            _run_build_process(*([str(a) for a in ninja_commandline] + ['-k', '0'] + gloop_targets))
+        except subprocess.CalledProcessError as e:
+            sys.exit(e.returncode or 1)
+        sys.exit(0)
 
     ninja_commandline.append('chrome')
     ninja_commandline.append('chromedriver')
