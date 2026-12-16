@@ -2,3 +2,4 @@
 gloop-load-ui-extension.patch
 gloop-install-names.patch
 gloop-bubble-tabs.patch
+gloop-look.patch

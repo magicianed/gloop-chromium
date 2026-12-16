@@ -1,0 +1,46 @@
+name: gloop-compilecheck
+# Compiles only the C++ files Gloop's patches change (plus gloop/compilecheck.txt),
+# so mistakes show up in a few hours instead of after a 30-hour build.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  compile:
+    runs-on: windows-2022
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: 'recursive'
+      - name: Prepare
+        uses: ./.github/actions/prepare
+      - name: Objects to compile
+        shell: python
+        run: |
+          import os, re, pathlib
+          root = pathlib.Path('gloop')
+          srcs = set()
+          for p in (root / 'patches').glob('*.patch'):
+              for line in p.read_text(encoding='utf-8', errors='replace').splitlines():
+                  m = re.match(r'^\+\+\+ b/(\S+\.(?:cc|mm))$', line)
+                  if m:
+                      srcs.add(m.group(1))
+          extra = root / 'compilecheck.txt'
+          if extra.exists():
+              for line in extra.read_text(encoding='utf-8').splitlines():
+                  line = line.strip()
+                  if line and not line.startswith('#'):
+                      srcs.add(line)
+          targets = ' '.join('../../%s^' % s for s in sorted(srcs))
+          print(targets.replace(' ', '\n'))
+          with open(os.environ['GITHUB_ENV'], 'a') as f:
+              f.write('GLOOP_NINJA_TARGETS=%s\n' % targets)
+      - name: Compile
+        shell: pwsh
+        working-directory: C:\ungoogled-chromium-windows
+        run: |
+          python -m pip install httplib2==0.22.0 clang==21.1.7
+          python build.py --ci -j 4

@@ -155,6 +155,10 @@ EDITS = (
      '  if (params->details.title && !params->details.title->empty()) {\n'
      '    hs->SetPageTitle(url, base::UTF8ToUTF16(*params->details.title));\n'
      '  }\n'),
+    # Gloop is light unless you pick dark (Customize Gloop > Appearance), like Electron Gloop.
+    ('chrome/browser/themes/theme_service.cc',
+     re.compile(r'prefs::kBrowserColorScheme,\s*std::to_underlying\(ThemeService::BrowserColorScheme::kSystem\)\);'),
+     'prefs::kBrowserColorScheme,\n      std::to_underlying(ThemeService::BrowserColorScheme::kLight));'),
 )
 # Edits whose replacement is None keep the captured start and change only the value after it.
 STABLE = {'"experimental"': '"stable"', 'CONTENT_SETTING_ASK': 'CONTENT_SETTING_ALLOW'}

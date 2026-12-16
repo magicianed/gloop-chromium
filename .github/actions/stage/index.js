@@ -6,6 +6,8 @@ import * as glob from '@actions/glob';
 
 const BUILD_TIMEOUT_EXIT_CODE = 124;
 
+const startedAt = Date.now();
+
 async function run() {
     process.on('SIGINT', function() {
     })
@@ -64,6 +66,26 @@ async function run() {
                 // Wait 10 seconds between the attempts
                 await new Promise(r => setTimeout(r, 10000));
             }
+        }
+        // Gloop: keep the finished build tree, so gloop-incremental can rebuild only
+        // what a later change touches (about an hour instead of 30). Skipped when this
+        // job has too little time left to zip and upload it.
+        const hours = (Date.now() - startedAt) / 3600000;
+        if (!x86 && !arm && hours < 4.4) {
+            await exec.exec('7z', ['a', '-tzip', 'C:\\ungoogled-chromium-windows\\state.zip',
+                'C:\\ungoogled-chromium-windows\\build\\src', '-mx=1', '-mtc=on'], {ignoreReturnCode: true});
+            for (let i = 0; i < 3; ++i) {
+                try {
+                    await artifact.uploadArtifact('build-state', ['C:\\ungoogled-chromium-windows\\state.zip'],
+                        'C:\\ungoogled-chromium-windows', {retentionDays: 30, compressionLevel: 0});
+                    break;
+                } catch (e) {
+                    console.error(`Upload build state failed: ${e}`);
+                    await new Promise(r => setTimeout(r, 10000));
+                }
+            }
+        } else {
+            console.log(`gloop: not saving the build tree (${hours.toFixed(2)} h into the job)`);
         }
     } else if (retCode === BUILD_TIMEOUT_EXIT_CODE) {
         await new Promise(r => setTimeout(r, 5000));

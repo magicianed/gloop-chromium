@@ -1,0 +1,433 @@
+--- a/chrome/browser/ui/color/chrome_color_mixers.cc
++++ b/chrome/browser/ui/color/chrome_color_mixers.cc
+@@ -23,10 +23,73 @@
+ #include "chrome/browser/ui/color/omnibox_color_mixer.h"
+ #include "chrome/browser/ui/color/product_specifications_color_mixer.h"
+ #include "chrome/browser/ui/color/tab_strip_color_mixer.h"
++#include "third_party/skia/include/core/SkColor.h"
++#include "ui/color/color_id.h"
++#include "ui/color/color_mixer.h"
++#include "ui/color/color_provider.h"
++#include "ui/color/color_provider_key.h"
+ #include "ui/color/color_provider_utils.h"
+ 
+ namespace {
+ 
++// Gloop's own colors: a periwinkle frame with light cards on it (deep blue in dark
++// mode). Used when no theme or custom color is picked in Customize Gloop.
++void AddGloopColorMixer(ui::ColorProvider* provider,
++                        const ui::ColorProviderKey& key) {
++  if (key.custom_theme || key.user_color.has_value() ||
++      key.forced_colors != ui::ColorProviderKey::ForcedColors::kNone) {
++    return;
++  }
++  const bool dark = key.color_mode == ui::ColorProviderKey::ColorMode::kDark;
++  const SkColor frame =
++      dark ? SkColorSetRGB(0x26, 0x2A, 0x4D) : SkColorSetRGB(0xB8, 0xBF, 0xFF);
++  const SkColor panel =
++      dark ? SkColorSetRGB(0x19, 0x1A, 0x2E) : SkColorSetRGB(0xF6, 0xF7, 0xFF);
++  const SkColor bubble_hover =
++      dark ? SkColorSetRGB(0x49, 0x4C, 0x6A) : SkColorSetRGB(0xEB, 0xED, 0xFF);
++  const SkColor plus =
++      dark ? SkColorSetRGB(0x33, 0x37, 0x58) : SkColorSetRGB(0xCC, 0xD1, 0xFF);
++  const SkColor ink =
++      dark ? SkColorSetRGB(0xE6, 0xE7, 0xF5) : SkColorSetRGB(0x23, 0x26, 0x4A);
++  const SkColor ink_strong =
++      dark ? SkColorSetRGB(0xF4, 0xF4, 0xFC) : SkColorSetRGB(0x1E, 0x21, 0x50);
++  const SkColor ink_soft =
++      dark ? SkColorSetRGB(0xC3, 0xC6, 0xE4) : SkColorSetRGB(0x4A, 0x4F, 0x7A);
++  const SkColor field =
++      dark ? SkColorSetRGB(0x23, 0x25, 0x3C) : SkColorSetRGB(0xFF, 0xFF, 0xFF);
++  const SkColor field_hover =
++      dark ? SkColorSetRGB(0x2E, 0x31, 0x50) : SkColorSetRGB(0xFB, 0xFB, 0xFF);
++
++  ui::ColorMixer& mixer = provider->AddMixer();
++  mixer[ui::kColorSysHeader] = {frame};
++  mixer[ui::kColorSysHeaderInactive] = {frame};
++  mixer[ui::kColorSysBase] = {panel};
++  mixer[ui::kColorFrameActive] = {frame};
++  mixer[ui::kColorFrameInactive] = {frame};
++  mixer[kColorFrameCaptionActive] = {ink};
++  mixer[kColorFrameCaptionInactive] = {ink_soft};
++  mixer[kColorToolbar] = {panel};
++  mixer[kColorToolbarButtonIcon] = {ink};
++  mixer[kColorTabBackgroundActiveFrameActive] = {panel};
++  mixer[kColorTabBackgroundActiveFrameInactive] = {panel};
++  // Inactive tabs paint halfway between these two (gloop-bubble-tabs.patch).
++  mixer[kColorTabBackgroundInactiveFrameActive] = {frame};
++  mixer[kColorTabBackgroundInactiveFrameInactive] = {frame};
++  mixer[kColorTabBackgroundInactiveHoverFrameActive] = {bubble_hover};
++  mixer[kColorTabBackgroundInactiveHoverFrameInactive] = {bubble_hover};
++  mixer[kColorTabForegroundActiveFrameActive] = {ink};
++  mixer[kColorTabForegroundActiveFrameInactive] = {ink};
++  mixer[kColorTabForegroundInactiveFrameActive] = {ink_soft};
++  mixer[kColorTabForegroundInactiveFrameInactive] = {ink_soft};
++  mixer[kColorNewTabButtonCRBackgroundFrameActive] = {plus};
++  mixer[kColorNewTabButtonCRBackgroundFrameInactive] = {plus};
++  mixer[kColorNewTabButtonCRForegroundFrameActive] = {ink};
++  mixer[kColorNewTabButtonCRForegroundFrameInactive] = {ink};
++  mixer[kColorLocationBarBackground] = {field};
++  mixer[kColorLocationBarBackgroundHovered] = {field_hover};
++  mixer[kColorOmniboxText] = {ink_strong};
++}
++
+ class ChromeColorProviderUtilsCallbacks
+     : public ui::ColorProviderUtilsCallbacks {
+  public:
+@@ -87,6 +150,7 @@
+ 
+   // Must be the last one in order to override other mixer colors.
+   AddNativeChromeColorMixer(provider, key);
++  AddGloopColorMixer(provider, key);
+ 
+   if (key.custom_theme) {
+     key.custom_theme->AddColorMixers(provider, key);
+--- a/chrome/browser/ui/views/frame/layout/browser_view_tabbed_layout_impl.cc
++++ b/chrome/browser/ui/views/frame/layout/browser_view_tabbed_layout_impl.cc
+@@ -86,6 +86,12 @@
+ // enabled and expand-on-hover is active.
+ constexpr double kGlassExpandOnHoverOpacity = 0.95;
+ 
++// Gloop: with the tab strip on top, the toolbar and the page are rounded cards
++// sitting on the frame color, with this much frame showing around them.
++constexpr int kGloopCardMargin = 10;
++constexpr int kGloopCardGap = 6;
++constexpr int kGloopCardRadius = 16;
++
+ // Increases the leading or trailing exclusion padding to `minimum`.
+ void IncreasePaddingToMinimum(BrowserLayoutParams& params, int minimum) {
+   // Default to increasing the trailing exclusion padding. On ChromeOS, the
+@@ -320,6 +326,16 @@
+       break;
+   }
+ 
++  // Gloop: the toolbar and the page are separate cards, so no lines or shadow
++  // boxes between them.
++  if (layout_data_->tab_strip_type == TabStripType::kHorizontal &&
++      !is_fullscreen(layout_data_->window_state) && !in_glass_mode()) {
++    info.top_container_separator = false;
++    info.multi_contents_separator = false;
++    info.shadow_box = false;
++    info.adjust_for_missing_separator = false;
++  }
++
+   return info;
+ }
+ 
+@@ -839,6 +855,10 @@
+   BrowserLayoutParams params = layout_data_->revised_params;
+   bool needs_exclusion = true;
+   const HorizontalLayout& horizontal_layout = layout_data_->horizontal_layout;
++  const bool gloop_cards =
++      layout_data_->tab_strip_type == TabStripType::kHorizontal &&
++      !is_fullscreen(layout_data_->window_state) && !in_glass_mode();
++  int gloop_cards_top = params.visual_client_area.y();
+ 
+   const int target_organizer_width =
+       layout_data_->tab_strip_type == TabStripType::kHorizontal
+@@ -885,11 +905,18 @@
+       params.SetTop(tabstrip_bounds.bottom() -
+                     GetLayoutConstant(LayoutConstant::kTabstripToolbarOverlap));
+       needs_exclusion = false;
++      gloop_cards_top = tabstrip_bounds.bottom();
+     }
+     layout.AddChild(views().horizontal_tab_strip_region_view, tabstrip_bounds,
+                     layout_data_->tab_strip_type == TabStripType::kHorizontal);
+   }
+ 
++  // Gloop: frame color around the toolbar and page cards.
++  if (gloop_cards) {
++    params.Inset(gfx::Insets::TLBR(0, kGloopCardMargin, kGloopCardMargin,
++                                   kGloopCardMargin));
++  }
++
+   // This will be the area next to the vertical tab strip (if present) that will
+   // be targeted for the content area when animating. It allows other elements
+   // to "fly over" the contents.
+@@ -1060,7 +1087,8 @@
+         top_container_layout, top_container_params, needs_exclusion);
+     top_container_layout.bounds =
+         GetTopContainerBoundsInParent(top_container_local_bounds, params);
+-    params.SetTop(top_container_layout.bounds.bottom());
++    params.SetTop(top_container_layout.bounds.bottom() +
++                  (gloop_cards ? kGloopCardGap : 0));
+ 
+     // Possibly bump the leading margin of the top container out to cover the
+     // caption buttons, leaving all of the child views in the same absolute
+@@ -1092,7 +1120,16 @@
+     } else {
+       main_background_bounds = params.visual_client_area;
+     }
+-    const bool main_background_visibility = horizontal_layout.has_side_panel();
++    // Gloop: the frame color under the toolbar and page cards, edge to edge.
++    if (gloop_cards) {
++      main_background_bounds = gfx::Rect(
++          browser_params.visual_client_area.x(), gloop_cards_top,
++          browser_params.visual_client_area.width(),
++          std::max(0, browser_params.visual_client_area.bottom() -
++                          gloop_cards_top));
++    }
++    const bool main_background_visibility =
++        gloop_cards || horizontal_layout.has_side_panel();
+     main_background_layout =
+         &layout.AddChild(views().main_background_region, main_background_bounds,
+                          main_background_visibility);
+@@ -1192,7 +1229,8 @@
+         params.InLocalCoordinates(params.visual_client_area), needs_exclusion);
+     top_container_layout.bounds =
+         GetTopContainerBoundsInParent(top_container_local_bounds, params);
+-    params.SetTop(top_container_layout.bounds.bottom());
++    params.SetTop(top_container_layout.bounds.bottom() +
++                  (gloop_cards ? kGloopCardGap : 0));
+   }
+ 
+   // Lay out infobar container.
+@@ -1551,6 +1589,16 @@
+     }
+   }
+ 
++  // Gloop: the bottom of the toolbar card (and bookmarks bar) is rounded.
++  if (layout_data_->tab_strip_type == TabStripType::kHorizontal &&
++      !is_fullscreen(layout_data_->window_state) && !in_glass_mode()) {
++    const CustomCornersBackground::Corner gloop_corner{
++        CustomCornersBackground::CornerType::kRoundedWithBackground,
++        kGloopCardRadius};
++    corners[CornerOrientation::kBottomLeading] = gloop_corner;
++    corners[CornerOrientation::kBottomTrailing] = gloop_corner;
++  }
++
+   background->SetCorners(corners);
+ }
+ 
+@@ -1605,6 +1653,16 @@
+     views().multi_contents_view->SetBackgroundRadii(content_corners);
+   }
+ 
++  // Gloop: the page is a rounded card; square again in fullscreen.
++  const bool gloop_cards =
++      layout_data_->tab_strip_type == TabStripType::kHorizontal &&
++      !is_fullscreen(layout_data_->window_state) && !in_glass_mode();
++  if (!in_glass_mode()) {
++    views().multi_contents_view->SetBackgroundRadii(
++        gloop_cards ? gfx::RoundedCornersF(kGloopCardRadius)
++                    : gfx::RoundedCornersF());
++  }
++
+   // Want to cut the vertical tabstrip and its decorations out of the top
+   // container in transparency mode.
+   CustomCornersBackground::Cutouts top_container_cutout_views;
+@@ -1889,6 +1947,19 @@
+       // happen.
+       break;
+   }
++  // Gloop: the toolbar is a card with round corners. The top ones curve into
++  // the frame; the bottom ones too unless the bookmarks bar is below it.
++  if (gloop_cards) {
++    const CustomCornersBackground::Corner gloop_corner{
++        CustomCornersBackground::CornerType::kRoundedWithBackground,
++        kGloopCardRadius};
++    toolbar_corners[CornerOrientation::kTopLeading] = gloop_corner;
++    toolbar_corners[CornerOrientation::kTopTrailing] = gloop_corner;
++    if (!delegate().IsBookmarkBarVisible()) {
++      toolbar_corners[CornerOrientation::kBottomLeading] = gloop_corner;
++      toolbar_corners[CornerOrientation::kBottomTrailing] = gloop_corner;
++    }
++  }
+   toolbar_background->SetCorners(toolbar_corners);
+ 
+   auto* const top_container_background =
+@@ -1981,6 +2052,13 @@
+     CHECK(main_background)
+         << "Expected main background region to have a CustomCornersBackground.";
+ 
++    // Gloop: frame color around the cards, toolbar color otherwise (side
++    // panel shadow box).
++    main_background->SetPrimaryColor(
++        gloop_cards
++            ? CustomCorners::ColorChoice(CustomCorners::FrameTheme())
++            : CustomCorners::ColorChoice(CustomCorners::ToolbarTheme()));
++
+     // Do the main area cutouts. These adjustments need to be made regardless of
+     // whether the current window is in glass mode.
+     if (features::IsGlassFrameEnabled()) {
+--- a/chrome/browser/ui/views/tabs/tab_width_constraints.cc
++++ b/chrome/browser/ui/views/tabs/tab_width_constraints.cc
+@@ -30,7 +30,10 @@
+     float width) const {
+   if (state_.IsClosed()) {
+     return TabStyle::Get()->GetTabOverlap();
+-  } else if (state_.pinned() == TabPinned::kPinned) {
++  } else if (state_.pinned() == TabPinned::kPinned ||
++             state_.active() != TabActive::kActive) {
++    // Gloop: tabs you're not on are round bubbles showing just their icon;
++    // only the active tab opens up to show its name.
+     return size_info_.pinned_tab_width;
+   } else {
+     return width;
+--- a/chrome/browser/ui/views/tabs/tab_container.cc
++++ b/chrome/browser/ui/views/tabs/tab_container.cc
+@@ -271,11 +271,12 @@
+   layout_helper_->SetActiveTab(prev_active_index, new_active_index);
+   MarkZOrderCacheDirty();
+ 
++  // Gloop: the active tab is wider than the others (they're icon bubbles), so
++  // the new active tab slides open while the old one shrinks to a bubble.
+   if (layout_helper_->layout_domain() ==
+-      LayoutDomain::kInactiveWidthEqualsActiveWidth) {
+-    // When tabs are wide enough, selecting a new tab cannot change the
+-    // ideal bounds, so only a repaint is necessary.
+-    SchedulePaint();
++          LayoutDomain::kInactiveWidthEqualsActiveWidth &&
++      !IsDragSessionActive()) {
++    AnimateToIdealBounds();
+   } else if (controller_->IsAnimatingInTabStrip() || IsDragSessionActive()) {
+     // The selection change will have modified the ideal bounds of the tabs. We
+     // need to recompute and retarget the animation to these new bounds. Note:
+--- a/chrome/browser/ui/views/tabs/tab.cc
++++ b/chrome/browser/ui/views/tabs/tab.cc
+@@ -606,7 +606,8 @@
+   // Size the title to fill the remaining width and use all available height.
+   bool show_title = ShouldRenderAsNormalTab();
+ 
+-  if (features::IsTabStripDeclutterEnabled() && center_icon_) {
++  // Gloop: no title sliver next to a centered icon.
++  if (center_icon_) {
+     show_title = false;
+   }
+ 
+@@ -1447,6 +1448,13 @@
+         center_icon_ = true;
+       }
+     }
++
++    // Gloop: a tab you're not on is a round bubble with its icon in the
++    // middle.
++    if (!closing_ && !showing_close_button_ &&
++        (showing_alert_indicator_ != showing_icon_)) {
++      center_icon_ = true;
++    }
+   }
+ 
+   if (!closing_ && features::IsTabStripDeclutterEnabled()) {
+--- a/chrome/browser/ui/views/tabs/new_tab_button.h
++++ b/chrome/browser/ui/views/tabs/new_tab_button.h
+@@ -19,6 +19,10 @@
+ class MenuRunner;
+ }
+ 
++namespace gfx {
++class Canvas;
++}  // namespace gfx
++
+ //  A subclass of TabStripControlButton that provides a specialized
+ // context menu to the new tab button for adding new tabs in
+ // groups or making new tab groups.
+@@ -41,6 +45,10 @@
+       const gfx::Point& point,
+       ui::mojom::MenuSourceType source_type) override;
+ 
++ protected:
++  // Gloop: a dashed ring around the + bubble.
++  void PaintButtonContents(gfx::Canvas* canvas) override;
++
+  private:
+   std::unique_ptr<NewTabButtonMenuModel> context_menu_model_;
+   std::unique_ptr<views::MenuRunner> context_menu_runner_;
+--- a/chrome/browser/ui/views/tabs/new_tab_button.cc
++++ b/chrome/browser/ui/views/tabs/new_tab_button.cc
+@@ -4,14 +4,20 @@
+ 
+ #include "chrome/browser/ui/views/tabs/new_tab_button.h"
+ 
++#include <algorithm>
+ #include <memory>
+ 
+ #include "base/feature_list.h"
++#include "cc/paint/paint_flags.h"
++#include "cc/paint/path_effect.h"
+ #include "chrome/browser/ui/browser_element_identifiers.h"
+ #include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
+ #include "chrome/browser/ui/ui_features.h"
+ #include "chrome/browser/ui/views/tabs/shared/new_tab_button_menu_model.h"
+ #include "chrome/browser/ui/views/tabs/tab_strip.h"
++#include "ui/color/color_provider.h"
++#include "ui/gfx/canvas.h"
++#include "ui/gfx/color_palette.h"
+ #include "ui/views/controls/menu/menu_runner.h"
+ #include "ui/views/view_class_properties.h"
+ 
+@@ -33,6 +39,28 @@
+ 
+ NewTabButton::~NewTabButton() = default;
+ 
++void NewTabButton::PaintButtonContents(gfx::Canvas* canvas) {
++  TabStripControlButton::PaintButtonContents(canvas);
++  const ui::ColorProvider* const color_provider = GetColorProvider();
++  if (!color_provider) {
++    return;
++  }
++  const gfx::RectF bounds(GetContentsBounds());
++  const float radius = std::min(bounds.width(), bounds.height()) / 2 - 0.75f;
++  if (radius <= 0) {
++    return;
++  }
++  cc::PaintFlags flags;
++  flags.setAntiAlias(true);
++  flags.setStyle(cc::PaintFlags::kStroke_Style);
++  flags.setStrokeWidth(1.5f);
++  flags.setColor(
++      SkColorSetA(color_provider->GetColor(GetForegroundColor()), 0x59));
++  const float dash[] = {4.0f, 3.0f};
++  flags.setPathEffect(cc::PathEffect::MakeDash(dash, 2, 0.0f));
++  canvas->DrawCircle(bounds.CenterPoint(), radius, flags);
++}
++
+ void NewTabButton::ShowContextMenuForViewImpl(
+     View* source,
+     const gfx::Point& point,
+--- a/chrome/browser/ui/views/tabs/tab_strip_control_button.cc
++++ b/chrome/browser/ui/views/tabs/tab_strip_control_button.cc
+@@ -61,7 +61,8 @@
+ }  // namespace
+ 
+ const int TabStripControlButton::kIconSize = 16;
+-const gfx::Size TabStripControlButton::kButtonSize{28, 28};
++// Gloop: round bubble buttons, like the tabs.
++const gfx::Size TabStripControlButton::kButtonSize{36, 36};
+ 
+ TabStripControlButton::TabStripControlButton(
+     BrowserWindowInterface* browser_window_interface,
+--- a/chrome/browser/ui/views/toolbar/toolbar_view.cc
++++ b/chrome/browser/ui/views/toolbar/toolbar_view.cc
+@@ -605,9 +605,8 @@
+ 
+   if (!features::IsWebUIAvatarButtonEnabled()) {
+     avatar_ = AddChildView(std::make_unique<AvatarToolbarButton>(browser_));
+-    bool show_avatar_toolbar_button =
+-        AvatarToolbarButtonInterface::CanShowForProfile(browser_->GetProfile());
+-    avatar_->SetVisible(show_avatar_toolbar_button);
++    // Gloop: no profile button in the toolbar (profiles are in the menu).
++    avatar_->SetVisible(false);
+   }
+ 
+   // Only manage the overflow button when there are at least some views
+@@ -1506,6 +1505,19 @@
+   // Call super implementation to ensure layout manager and child layouts
+   // happen.
+   LayoutSuperclass<AccessiblePaneView>(this);
++
++  // Gloop: the address bar is a pill of at most 660 px, centered in the room
++  // it has.
++  if (display_mode_ == DisplayMode::kNormal && location_bar_view_ &&
++      location_bar_view_->GetVisible()) {
++    constexpr int kGloopMaxLocationBarWidth = 660;
++    gfx::Rect bounds = location_bar_view_->bounds();
++    if (bounds.width() > kGloopMaxLocationBarWidth) {
++      bounds.ClampToCenteredSize(
++          gfx::Size(kGloopMaxLocationBarWidth, bounds.height()));
++      location_bar_view_->SetBoundsRect(bounds);
++    }
++  }
+ }
+ 
+ void ToolbarView::OnThemeChanged() {

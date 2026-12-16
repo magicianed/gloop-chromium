@@ -352,6 +352,14 @@ def main():
         ninja_commandline.append(args.thread_count)
     ninja_commandline.append('-C')
     ninja_commandline.append('out\\Default')
+
+    # Gloop compile check: build only the listed objects (e.g. "../../chrome/x.cc^"),
+    # keep going after errors so every error shows up, and stop there.
+    gloop_targets = os.environ.get('GLOOP_NINJA_TARGETS', '').split()
+    if gloop_targets:
+        ret = subprocess.run(ninja_commandline + ['-k', '0'] + gloop_targets).returncode
+        sys.exit(ret)
+
     ninja_commandline.append('chrome')
     ninja_commandline.append('chromedriver')
     ninja_commandline.append('mini_installer')
