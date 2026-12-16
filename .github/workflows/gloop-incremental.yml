@@ -1,0 +1,146 @@
+name: gloop-incremental
+# Rebuilds Gloop from the build tree a finished build-x64 run saved ("build-state"),
+# recompiling only what Gloop's patches and edits changed since. About 1-3 hours
+# instead of a 30-hour full build. Needs the same Chromium version and the same
+# ungoogled-chromium patches as the saved tree; otherwise run build-x64.
+on:
+  workflow_dispatch:
+    inputs:
+      state_run:
+        description: 'Run id that saved build-state (empty = newest)'
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  tree:
+    # The final text of every file Gloop's patches and edits touch, made the same
+    # way gloop-patchcheck does it (only those files are unpacked).
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: 'recursive'
+      - name: Files the patches touch
+        run: |
+          python3 - <<'EOF'
+          import re, sys
+          sys.path.insert(0, 'gloop')
+          import series
+          files = set()
+          for p in series.patch_list():
+              for line in p.read_text(encoding='utf-8', errors='replace').splitlines():
+                  m = re.match(r'^(?:---|\+\+\+) [ab]/(\S+)', line)
+                  if m:
+                      files.add(m.group(1))
+          import apply
+          files.update(['chrome/app/theme/chromium/BRANDING', 'chrome/app/theme/chromium/win/chromium.ico'])
+          files.update(rel for rel in apply.NAME_FILES)
+          files.update(rel for rel, _ in apply.FEATURES_ON)
+          files.update(rel for rel, _, _ in apply.EDITS)
+          v = open('ungoogled-chromium/chromium_version.txt').read().strip()
+          open('version.txt', 'w').write(v)
+          with open('files.txt', 'w') as f:
+              for x in sorted(files):
+                  f.write('chromium-%s/%s\n' % (v, x))
+          print(len(files), 'files, Chromium', v)
+          EOF
+      - name: Unpack those files
+        run: |
+          V=$(cat version.txt)
+          mkdir -p src
+          curl -sSfL "https://commondatastorage.googleapis.com/chromium-browser-official/chromium-$V-lite.tar.xz" \
+            | tar -xJ -C src --strip-components=1 -T files.txt 2>tar.log || true
+          find src -type f | wc -l
+      - name: Apply the patches and Gloop's edits
+        run: |
+          python3 gloop/series.py src --check | tee series.log
+          python3 gloop/apply.py src
+      - name: Leave out files of patches that could not apply here
+        # A patch skipped here (its file is only in a full checkout) is applied in the
+        # saved tree; copying its other files from here would undo it.
+        run: |
+          python3 - <<'EOF'
+          import re, sys, pathlib
+          sys.path.insert(0, 'gloop')
+          import series
+          skipped = set(re.findall(r'^skip (\S+)', open('series.log').read(), re.M))
+          for p in series.patch_list():
+              if not any(str(p).endswith(s) or p.name == s for s in skipped):
+                  continue
+              for line in p.read_text(encoding='utf-8', errors='replace').splitlines():
+                  m = re.match(r'^(?:---|\+\+\+) [ab]/(\S+)', line)
+                  if m:
+                      f = pathlib.Path('src') / m.group(1)
+                      if f.is_file():
+                          print('leaving out', m.group(1))
+                          f.unlink()
+          EOF
+      - uses: actions/upload-artifact@v6
+        with:
+          name: gloop-tree
+          path: src
+          retention-days: 2
+
+  build:
+    needs: tree
+    runs-on: windows-2022
+    timeout-minutes: 360
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: 'recursive'
+      - name: Prepare
+        uses: ./.github/actions/prepare
+      - name: Get the saved build tree
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          $run = '${{ inputs.state_run }}'
+          if (-not $run) {
+            $run = gh api "repos/${{ github.repository }}/actions/artifacts?name=build-state&per_page=20" --jq '[.artifacts[] | select(.expired | not)][0].workflow_run.id'
+          }
+          if (-not $run) { throw 'No saved build tree (build-state) found. Run build-x64 first.' }
+          Write-Host "build tree from run $run"
+          gh run download $run -n build-state -D C:\state -R ${{ github.repository }}
+          if ($LASTEXITCODE -ne 0) { throw 'download failed' }
+          New-Item -ItemType Directory -Force C:\ungoogled-chromium-windows\build | Out-Null
+          7z x C:\state\state.zip -oC:\ungoogled-chromium-windows\build -y | Select-Object -Last 3
+          Remove-Item -Recurse -Force C:\state
+          if (-not (Test-Path C:\ungoogled-chromium-windows\build\src\out\Default\build.ninja)) { throw 'saved tree has no build' }
+      - uses: actions/download-artifact@v7
+        with:
+          name: gloop-tree
+          path: C:\gloop-tree
+      - name: Copy in what changed
+        shell: python
+        run: |
+          import os, shutil, pathlib
+          new = pathlib.Path(r'C:\gloop-tree')
+          old = pathlib.Path(r'C:\ungoogled-chromium-windows\build\src')
+          changed = []
+          for p in new.rglob('*'):
+              if not p.is_file():
+                  continue
+              rel = p.relative_to(new)
+              dst = old / rel
+              data = p.read_bytes()
+              if dst.exists():
+                  cur = dst.read_bytes()
+                  if cur == data or cur.replace(b'\r\n', b'\n') == data.replace(b'\r\n', b'\n'):
+                      continue
+              dst.parent.mkdir(parents=True, exist_ok=True)
+              shutil.copyfile(p, dst)
+              changed.append(str(rel))
+          print(len(changed), 'files changed:')
+          for c in sorted(changed):
+              print('  ' + c)
+      - name: Build
+        uses: ./.github/actions/stage
+        with:
+          finished: false
+          from_artifact: false
