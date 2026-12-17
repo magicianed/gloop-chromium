@@ -1,0 +1,172 @@
+--- a/ui/gfx/paint_vector_icon.cc
++++ b/ui/gfx/paint_vector_icon.cc
+@@ -149,6 +149,8 @@
+       flags_array.back().setColor(color);
+       flags_array.back().setAntiAlias(true);
+       flags_array.back().setStrokeCap(cc::PaintFlags::kRound_Cap);
++      // Gloop: round corners on stroked icons, as Gloop's icons are drawn.
++      flags_array.back().setStrokeJoin(cc::PaintFlags::kRound_Join);
+     };
+ 
+     if (paths.empty() || command_type == NEW_PATH) {
+--- a/chrome/browser/renderer_context_menu/render_view_context_menu.cc
++++ b/chrome/browser/renderer_context_menu/render_view_context_menu.cc
+@@ -423,6 +423,93 @@
+ 
+ namespace {
+ 
++// Gloop: every item in Gloop's menus carries a Gloop icon, as in Electron Gloop.
++void GloopSetMenuIcons(ui::SimpleMenuModel& model) {
++  struct Entry {
++    int command_id;
++    const gfx::VectorIcon* icon;
++  };
++  static const Entry kIcons[] = {
++      {IDC_BACK, &vector_icons::kGloopBackIcon},
++      {IDC_FORWARD, &vector_icons::kGloopForwardIcon},
++      {IDC_RELOAD, &vector_icons::kGloopReloadIcon},
++      {IDC_SAVE_PAGE, &vector_icons::kGloopSaveIcon},
++      {IDC_PRINT, &vector_icons::kGloopPrintIcon},
++      {IDC_ROUTE_MEDIA, &vector_icons::kGloopCastIcon},
++      {IDC_VIEW_SOURCE, &vector_icons::kGloopSourceIcon},
++      {IDC_SEND_TAB_TO_SELF, &vector_icons::kGloopDevicesIcon},
++      {IDC_SPELLCHECK_ADD_TO_DICTIONARY, &vector_icons::kGloopDictIcon},
++      {IDC_SPELLCHECK_MENU, &vector_icons::kGloopDictIcon},
++      {IDC_CONTENT_CONTEXT_INSPECTELEMENT, &vector_icons::kGloopInspectIcon},
++      {IDC_CONTENT_CONTEXT_INSPECTBACKGROUNDPAGE, &vector_icons::kGloopInspectIcon},
++      {IDC_CONTENT_CONTEXT_OPENLINKNEWTAB, &vector_icons::kGloopNewtabIcon},
++      {IDC_CONTENT_CONTEXT_OPENLINKNEWWINDOW, &vector_icons::kGloopWindowIcon},
++      {IDC_CONTENT_CONTEXT_OPENLINKOFFTHERECORD, &vector_icons::kGloopPrivateIcon},
++      {IDC_CONTENT_CONTEXT_OPENLINKSPLITVIEW, &vector_icons::kGloopSplitIcon},
++      {IDC_CONTENT_CONTEXT_OPENLINKWITH, &vector_icons::kGloopOpenIcon},
++      {IDC_CONTENT_CONTEXT_OPENLINKINPROFILE, &vector_icons::kGloopPersonIcon},
++      {IDC_CONTENT_CONTEXT_SAVELINKAS, &vector_icons::kGloopSaveIcon},
++      {IDC_CONTENT_CONTEXT_COPYLINKLOCATION, &vector_icons::kGloopLinkIcon},
++      {IDC_CONTENT_CONTEXT_COPYLINKTEXT, &vector_icons::kGloopCopyIcon},
++      {IDC_CONTENT_CONTEXT_COPYLINKTOTEXT, &vector_icons::kGloopLinkIcon},
++      {IDC_CONTENT_CONTEXT_ADD_LINK_TO_READING_LIST, &vector_icons::kGloopReadingIcon},
++      {IDC_CONTENT_CONTEXT_OPENIMAGENEWTAB, &vector_icons::kGloopNewtabIcon},
++      {IDC_CONTENT_CONTEXT_OPEN_ORIGINAL_IMAGE_NEW_TAB, &vector_icons::kGloopNewtabIcon},
++      {IDC_CONTENT_CONTEXT_SAVEIMAGEAS, &vector_icons::kGloopSaveIcon},
++      {IDC_CONTENT_CONTEXT_COPYIMAGE, &vector_icons::kGloopCopyIcon},
++      {IDC_CONTENT_CONTEXT_COPYIMAGELOCATION, &vector_icons::kGloopLinkIcon},
++      {IDC_CONTENT_CONTEXT_SEARCHWEBFORIMAGE, &vector_icons::kGloopSearchIcon},
++      {IDC_CONTENT_CONTEXT_SEARCHLENSFORIMAGE, &vector_icons::kGloopSearchIcon},
++      {IDC_CONTENT_CONTEXT_LOAD_IMAGE, &vector_icons::kGloopImageIcon},
++      {IDC_CONTENT_CONTEXT_OPENAVNEWTAB, &vector_icons::kGloopNewtabIcon},
++      {IDC_CONTENT_CONTEXT_SAVEAVAS, &vector_icons::kGloopSaveIcon},
++      {IDC_CONTENT_CONTEXT_COPYAVLOCATION, &vector_icons::kGloopLinkIcon},
++      {IDC_CONTENT_CONTEXT_PICTUREINPICTURE, &vector_icons::kGloopPipIcon},
++      {IDC_CONTENT_CONTEXT_LOOP, &vector_icons::kGloopLoopIcon},
++      {IDC_CONTENT_CONTEXT_CONTROLS, &vector_icons::kGloopTuneIcon},
++      {IDC_CONTENT_CONTEXT_COPYVIDEOFRAME, &vector_icons::kGloopCopyIcon},
++      {IDC_CONTENT_CONTEXT_SAVEVIDEOFRAMEAS, &vector_icons::kGloopSaveIcon},
++      {IDC_CONTENT_CONTEXT_SEARCHLENSFORVIDEOFRAME, &vector_icons::kGloopSearchIcon},
++      {IDC_CONTENT_CONTEXT_SEARCHWEBFORVIDEOFRAME, &vector_icons::kGloopSearchIcon},
++      {IDC_CONTENT_CONTEXT_ROTATECW, &vector_icons::kGloopRotateIcon},
++      {IDC_CONTENT_CONTEXT_ROTATECCW, &vector_icons::kGloopUndoIcon},
++      {IDC_CONTENT_CONTEXT_UNDO, &vector_icons::kGloopUndoIcon},
++      {IDC_CONTENT_CONTEXT_REDO, &vector_icons::kGloopRedoIcon},
++      {IDC_CONTENT_CONTEXT_CUT, &vector_icons::kGloopCutIcon},
++      {IDC_CONTENT_CONTEXT_COPY, &vector_icons::kGloopCopyIcon},
++      {IDC_CONTENT_CONTEXT_PASTE, &vector_icons::kGloopPasteIcon},
++      {IDC_CONTENT_CONTEXT_PASTE_AND_MATCH_STYLE, &vector_icons::kGloopPlainIcon},
++      {IDC_CONTENT_CONTEXT_DELETE, &vector_icons::kGloopTrashIcon},
++      {IDC_CONTENT_CONTEXT_SELECTALL, &vector_icons::kGloopSelectallIcon},
++      {IDC_CONTENT_CONTEXT_EMOJI, &vector_icons::kGloopEmojiIcon},
++      {IDC_CONTENT_CONTEXT_SEARCHWEBFOR, &vector_icons::kGloopSearchIcon},
++      {IDC_CONTENT_CONTEXT_SEARCHWEBFORNEWTAB, &vector_icons::kGloopSearchIcon},
++      {IDC_CONTENT_CONTEXT_GOTOURL, &vector_icons::kGloopOpenIcon},
++      {IDC_CONTENT_CONTEXT_TRANSLATE, &vector_icons::kGloopTranslateIcon},
++      {IDC_CONTENT_CONTEXT_PARTIAL_TRANSLATE, &vector_icons::kGloopTranslateIcon},
++      {IDC_CONTENT_CONTEXT_GENERATE_QR_CODE, &vector_icons::kGloopQrIcon},
++      {IDC_CONTENT_CONTEXT_RELOADFRAME, &vector_icons::kGloopReloadIcon},
++      {IDC_CONTENT_CONTEXT_VIEWFRAMESOURCE, &vector_icons::kGloopSourceIcon},
++      {IDC_CONTENT_CONTEXT_OPEN_IN_READING_MODE, &vector_icons::kGloopReadingIcon},
++      {IDC_CONTENT_CONTEXT_EXIT_FULLSCREEN, &vector_icons::kGloopFullscreenIcon},
++      {IDC_CONTENT_CONTEXT_WEB_REGION_SEARCH, &vector_icons::kGloopSearchIcon},
++      {IDC_CONTENT_CONTEXT_LENS_REGION_SEARCH, &vector_icons::kGloopSearchIcon},
++      {IDC_CONTENT_CONTEXT_SHOWALLSAVEDPASSWORDS, &vector_icons::kGloopKeyIcon},
++      {IDC_CONTENT_CONTEXT_GENERATEPASSWORD, &vector_icons::kGloopKeyIcon},
++      {IDC_CONTENT_CONTEXT_LANGUAGE_SETTINGS, &vector_icons::kGloopGearIcon},
++      {IDC_CONTENT_CONTEXT_PROTOCOL_HANDLER_SETTINGS, &vector_icons::kGloopGearIcon},
++  };
++  for (const Entry& entry : kIcons) {
++    if (std::optional<size_t> index =
++            model.GetIndexOfCommandId(entry.command_id)) {
++      model.SetIcon(*index, ui::ImageModel::FromVectorIcon(
++                                *entry.icon, ui::kColorMenuIcon,
++                                ui::SimpleMenuModel::kDefaultIconSize));
++    }
++  }
++}
++
++
+ constexpr int kMaxContentCustomCommands = 1000;
+ constexpr int IDC_CONTENT_CONTEXT_CUSTOM_LAST =
+     IDC_CONTENT_CONTEXT_CUSTOM_FIRST + kMaxContentCustomCommands;
+@@ -1622,6 +1709,8 @@
+       AppendReadAnythingItem();
+     }
+   }
++
++  GloopSetMenuIcons(menu_model_);
+ }
+ 
+ Profile* RenderViewContextMenu::GetProfile() const {
+--- a/chrome/browser/ui/tabs/tab_menu_model.cc
++++ b/chrome/browser/ui/tabs/tab_menu_model.cc
+@@ -77,6 +77,45 @@
+ using base::UserMetricsAction;
+ 
+ namespace {
++
++// Gloop: every item in Gloop's menus carries a Gloop icon, as in Electron Gloop.
++void GloopSetMenuIcons(ui::SimpleMenuModel& model) {
++  struct Entry {
++    int command_id;
++    const gfx::VectorIcon* icon;
++  };
++  static const Entry kIcons[] = {
++      {TabStripModel::CommandNewTabToRight, &vector_icons::kGloopPlusIcon},
++      {TabStripModel::CommandReload, &vector_icons::kGloopReloadIcon},
++      {TabStripModel::CommandDuplicate, &vector_icons::kGloopDuplicateIcon},
++      {TabStripModel::CommandTogglePinned, &vector_icons::kGloopPinIcon},
++      {TabStripModel::CommandToggleSiteMuted, &vector_icons::kGloopMuteIcon},
++      {TabStripModel::CommandCloseTab, &vector_icons::kGloopCloseIcon},
++      {TabStripModel::CommandCloseOtherTabs, &vector_icons::kGloopCloseothersIcon},
++      {TabStripModel::CommandCloseTabsToRight, &vector_icons::kGloopCloserightIcon},
++      {TabStripModel::CommandCloseAllTabs, &vector_icons::kGloopCloseIcon},
++      {TabStripModel::CommandMoveTabsToNewWindow, &vector_icons::kGloopWindowIcon},
++      {TabStripModel::CommandMoveToExistingWindow, &vector_icons::kGloopWindowIcon},
++      {TabStripModel::CommandCopyURL, &vector_icons::kGloopLinkIcon},
++      {TabStripModel::CommandAddToNewGroup, &vector_icons::kGloopGroupIcon},
++      {TabStripModel::CommandAddToExistingGroup, &vector_icons::kGloopGroupIcon},
++      {TabStripModel::CommandRemoveFromGroup, &vector_icons::kGloopUngroupIcon},
++      {TabStripModel::CommandSendTabToSelf, &vector_icons::kGloopDevicesIcon},
++      {TabStripModel::CommandAddToReadLater, &vector_icons::kGloopReadingIcon},
++      {TabStripModel::CommandAddToSplit, &vector_icons::kGloopSplitIcon},
++      {TabStripModel::CommandArrangeSplit, &vector_icons::kGloopSplitIcon},
++      {TabStripModel::CommandGoBack, &vector_icons::kGloopBackIcon},
++  };
++  for (const Entry& entry : kIcons) {
++    if (std::optional<size_t> index =
++            model.GetIndexOfCommandId(entry.command_id)) {
++      model.SetIcon(*index, ui::ImageModel::FromVectorIcon(
++                                *entry.icon, ui::kColorMenuIcon,
++                                ui::SimpleMenuModel::kDefaultIconSize));
++    }
++  }
++}
++
+ constexpr int kTabMenuIconSize = 16;
+ }
+ 
+@@ -103,6 +142,7 @@
+   } else {
+     Build(index);
+   }
++  GloopSetMenuIcons(*this);
+ }
+ 
+ TabMenuModel::~TabMenuModel() = default;

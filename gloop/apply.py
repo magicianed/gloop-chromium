@@ -6,6 +6,8 @@ import sys
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+import icons as gloop_icons  # noqa: E402
 
 
 def read(path):
@@ -213,6 +215,7 @@ def main(src):
     src = Path(src)
     branding(src)
     icons(src)
+    gloop_icons.apply(src, write, read)
     names(src)
     defaults(src)
 
