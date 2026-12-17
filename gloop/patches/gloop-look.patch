@@ -1,6 +1,6 @@
 --- a/chrome/browser/ui/color/chrome_color_mixers.cc
 +++ b/chrome/browser/ui/color/chrome_color_mixers.cc
-@@ -23,10 +23,105 @@
+@@ -23,10 +23,161 @@
  #include "chrome/browser/ui/color/omnibox_color_mixer.h"
  #include "chrome/browser/ui/color/product_specifications_color_mixer.h"
  #include "chrome/browser/ui/color/tab_strip_color_mixer.h"
@@ -101,12 +101,68 @@
 +  mixer[ui::kColorShadowValueKeyShadowElevationSixteen] = {
 +      dark ? SkColorSetARGB(0x66, 0x00, 0x00, 0x00)
 +           : SkColorSetARGB(0x40, 0x1E, 0x24, 0x6E)};
++
++  // Dialogs and bubbles (bookmark, page info, downloads, permissions…) and
++  // Chromium's own pages: Gloop's buttons, switches, fields and focus ring
++  // (Electron Gloop's src/pages/shared/base.css and dark.css) instead of
++  // Chromium's blue.
++  const SkColor accent =
++      dark ? SkColorSetRGB(0x8E, 0x97, 0xF5) : SkColorSetRGB(0x6E, 0x77, 0xE6);
++  const SkColor accent_ink =
++      dark ? SkColorSetRGB(0xAE, 0xB5, 0xFF) : SkColorSetRGB(0x4A, 0x52, 0xC9);
++  const SkColor primary_btn =
++      dark ? SkColorSetRGB(0x8E, 0x97, 0xF5) : SkColorSetRGB(0x2A, 0x2E, 0x66);
++  const SkColor primary_btn_hover =
++      dark ? SkColorSetRGB(0xA3, 0xAB, 0xFF) : SkColorSetRGB(0x1E, 0x21, 0x50);
++  const SkColor on_primary =
++      dark ? SkColorSetRGB(0x14, 0x15, 0x2A) : SK_ColorWHITE;
++  const SkColor ring =
++      dark ? SkColorSetRGB(0x38, 0x3C, 0x5E) : SkColorSetRGB(0xDA, 0xDD, 0xF7);
++  const SkColor selection =
++      dark ? SkColorSetRGB(0x3A, 0x3F, 0x7A) : SkColorSetRGB(0xC9, 0xCE, 0xFF);
++  mixer[ui::kColorSysPrimary] = {accent_ink};
++  mixer[ui::kColorSysOnPrimary] = {on_primary};
++  mixer[ui::kColorSysPrimaryContainer] = {menu_hover};
++  mixer[ui::kColorSysOnPrimaryContainer] = {ink_strong};
++  mixer[ui::kColorSysTonalContainer] = {menu_hover};
++  mixer[ui::kColorSysOnTonalContainer] = {ink_strong};
++  mixer[ui::kColorSysTonalOutline] = {ring};
++  mixer[ui::kColorSysStateFocusRing] = {accent};
++  mixer[ui::kColorFocusableBorderFocused] = {accent};
++  mixer[ui::kColorBubbleBackground] = {menu};
++  mixer[ui::kColorDialogBackground] = {menu};
++  mixer[ui::kColorDialogForeground] = {ink_strong};
++  mixer[ui::kColorButtonBackgroundProminent] = {primary_btn};
++  mixer[ui::kColorButtonBackgroundProminentFocused] = {primary_btn_hover};
++  mixer[ui::kColorButtonForegroundProminent] = {on_primary};
++  mixer[ui::kColorButtonBackgroundTonal] = {menu_hover};
++  mixer[ui::kColorButtonBackgroundTonalFocused] = {line};
++  mixer[ui::kColorButtonForegroundTonal] = {ink_strong};
++  mixer[ui::kColorButtonBackground] = {menu};
++  mixer[ui::kColorButtonBorder] = {ring};
++  mixer[ui::kColorButtonForeground] = {ink_strong};
++  mixer[ui::kColorLinkForeground] = {accent_ink};
++  mixer[ui::kColorLinkForegroundDefault] = {accent_ink};
++  mixer[ui::kColorLinkForegroundPressed] = {accent_ink};
++  mixer[ui::kColorLinkForegroundPressedDefault] = {accent_ink};
++  mixer[ui::kColorTextSelectionBackground] = {selection};
++  mixer[ui::kColorTextfieldSelectionBackground] = {selection};
++  mixer[ui::kColorTextfieldBackground] = {field};
++  mixer[ui::kColorTextfieldOutline] = {ring};
++  mixer[ui::kColorTextfieldForeground] = {ink_strong};
++  mixer[ui::kColorToggleButtonTrackOn] = {accent};
++  mixer[ui::kColorToggleButtonThumbOn] = {on_primary};
++  mixer[ui::kColorToggleButtonTrackOff] = {ring};
++  mixer[ui::kColorCheckboxForegroundChecked] = {accent};
++  mixer[ui::kColorCheckboxContainer] = {accent};
++  mixer[ui::kColorCheckboxCheck] = {on_primary};
++  mixer[ui::kColorRadioButtonForegroundChecked] = {accent};
 +}
 +
  class ChromeColorProviderUtilsCallbacks
      : public ui::ColorProviderUtilsCallbacks {
   public:
-@@ -87,6 +182,7 @@
+@@ -87,6 +238,7 @@
  
    // Must be the last one in order to override other mixer colors.
    AddNativeChromeColorMixer(provider, key);
