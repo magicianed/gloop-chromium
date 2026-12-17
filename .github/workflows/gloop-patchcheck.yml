@@ -38,6 +38,7 @@ jobs:
           files.update(rel for rel, _ in apply.LOGO_FILES)
           files.update(rel for rel, _ in apply.FEATURES_ON)
           files.update(rel for rel, _, _ in apply.EDITS)
+          files.update(apply.gloop_icons.files())
           v = open('ungoogled-chromium/chromium_version.txt').read().strip()
           open('version.txt', 'w').write(v)
           with open('files.txt', 'w') as f:

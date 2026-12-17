@@ -213,8 +213,20 @@ def load():
     return data['stroke'], data['blob']
 
 
+def where():
+    return json.loads((HERE / 'icons.json').read_text(encoding='utf-8'))['where']
+
+
+def files():
+    """Chromium files this changes (for the workflows that unpack only those)."""
+    out = {'components/vector_icons/BUILD.gn'}
+    for paths in where().values():
+        out.update(paths)
+    return sorted(out)
+
+
 def find(src, name):
-    return [src / d / (name + '.icon') for d in ICON_DIRS if (src / d / (name + '.icon')).exists()]
+    return [src / rel for rel in where().get(name, ()) if (src / rel).exists()]
 
 
 def apply(src, write, read):

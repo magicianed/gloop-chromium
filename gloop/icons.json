@@ -106,5 +106,681 @@
   "send": "M21 3L10 14M21 3l-7 18-4-7-7-4z",
   "group": "M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM7 9h10",
   "ungroup": "M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2zM9 12h6"
+ },
+ "where": {
+  "arrow_back": [
+   "components/vector_icons/arrow_back.icon"
+  ],
+  "arrow_back_old": [
+   "components/vector_icons/arrow_back_old.icon",
+   "chrome/app/vector_icons/arrow_back_old.icon"
+  ],
+  "arrow_back_chrome_refresh_old": [
+   "components/vector_icons/arrow_back_chrome_refresh_old.icon"
+  ],
+  "back_arrow_chrome_refresh_old": [
+   "components/vector_icons/back_arrow_chrome_refresh_old.icon"
+  ],
+  "back_arrow_old": [
+   "components/vector_icons/back_arrow_old.icon"
+  ],
+  "back_arrow_touch_old": [
+   "chrome/app/vector_icons/back_arrow_touch_old.icon"
+  ],
+  "arrow_forward": [
+   "components/vector_icons/arrow_forward.icon"
+  ],
+  "arrow_forward_old": [
+   "chrome/app/vector_icons/arrow_forward_old.icon"
+  ],
+  "forward_arrow_chrome_refresh_old": [
+   "components/vector_icons/forward_arrow_chrome_refresh_old.icon"
+  ],
+  "forward_arrow_old": [
+   "components/vector_icons/forward_arrow_old.icon"
+  ],
+  "forward_arrow_touch_old": [
+   "chrome/app/vector_icons/forward_arrow_touch_old.icon"
+  ],
+  "reload_chrome_refresh_old": [
+   "components/vector_icons/reload_chrome_refresh_old.icon"
+  ],
+  "reload_touch_old": [
+   "chrome/app/vector_icons/reload_touch_old.icon"
+  ],
+  "navigate_stop_chrome_refresh_old": [
+   "chrome/app/vector_icons/navigate_stop_chrome_refresh_old.icon"
+  ],
+  "navigate_stop_touch_old": [
+   "chrome/app/vector_icons/navigate_stop_touch_old.icon"
+  ],
+  "home": [
+   "components/vector_icons/home.icon",
+   "chrome/app/vector_icons/home.icon"
+  ],
+  "home_old": [
+   "components/vector_icons/home_old.icon"
+  ],
+  "navigate_home_chrome_refresh_old": [
+   "chrome/app/vector_icons/navigate_home_chrome_refresh_old.icon"
+  ],
+  "navigate_home_touch_old": [
+   "chrome/app/vector_icons/navigate_home_touch_old.icon"
+  ],
+  "star": [
+   "chrome/app/vector_icons/star.icon",
+   "components/omnibox/browser/vector_icons/star.icon"
+  ],
+  "star_old": [
+   "components/vector_icons/star_old.icon",
+   "components/omnibox/browser/vector_icons/star_old.icon"
+  ],
+  "star_chrome_refresh_old": [
+   "components/omnibox/browser/vector_icons/star_chrome_refresh_old.icon"
+  ],
+  "star_active_chrome_refresh_old": [
+   "components/omnibox/browser/vector_icons/star_active_chrome_refresh_old.icon"
+  ],
+  "star_filled": [
+   "components/vector_icons/star_filled.icon",
+   "components/omnibox/browser/vector_icons/star_filled.icon"
+  ],
+  "bookmark_chrome_refresh_old": [
+   "components/omnibox/browser/vector_icons/bookmark_chrome_refresh_old.icon"
+  ],
+  "bookmark_old": [
+   "components/omnibox/browser/vector_icons/bookmark_old.icon"
+  ],
+  "bookmarks_lists_menu_old": [
+   "chrome/app/vector_icons/bookmarks_lists_menu_old.icon"
+  ],
+  "bookmark_manager": [
+   "chrome/app/vector_icons/bookmark_manager.icon"
+  ],
+  "bookmarks_manager_old": [
+   "chrome/app/vector_icons/bookmarks_manager_old.icon"
+  ],
+  "bookmarks_side_panel_old": [
+   "chrome/app/vector_icons/bookmarks_side_panel_old.icon"
+  ],
+  "bookmarks_side_panel_refresh_old": [
+   "chrome/app/vector_icons/bookmarks_side_panel_refresh_old.icon"
+  ],
+  "bookmark_all_tabs_chrome_refresh_old": [
+   "chrome/app/vector_icons/bookmark_all_tabs_chrome_refresh_old.icon"
+  ],
+  "new_tab_refresh_old": [
+   "chrome/app/vector_icons/new_tab_refresh_old.icon"
+  ],
+  "new_tab_old": [
+   "ui/views/vector_icons/new_tab_old.icon"
+  ],
+  "new_tab_in_group_refresh_old": [
+   "chrome/app/vector_icons/new_tab_in_group_refresh_old.icon"
+  ],
+  "new_window": [
+   "chrome/app/vector_icons/new_window.icon",
+   "ui/views/vector_icons/new_window.icon"
+  ],
+  "new_window_old": [
+   "chrome/app/vector_icons/new_window_old.icon",
+   "ui/views/vector_icons/new_window_old.icon"
+  ],
+  "incognito": [
+   "chrome/app/vector_icons/incognito.icon",
+   "ui/views/vector_icons/incognito.icon",
+   "components/omnibox/browser/vector_icons/incognito.icon"
+  ],
+  "incognito_old": [
+   "chrome/app/vector_icons/incognito_old.icon"
+  ],
+  "incognito_refresh_menu_old": [
+   "chrome/app/vector_icons/incognito_refresh_menu_old.icon"
+  ],
+  "incognito_cr2023_old": [
+   "components/omnibox/browser/vector_icons/incognito_cr2023_old.icon"
+  ],
+  "new_incognito_window_old": [
+   "ui/views/vector_icons/new_incognito_window_old.icon"
+  ],
+  "history": [
+   "components/vector_icons/history.icon",
+   "chrome/app/vector_icons/history.icon"
+  ],
+  "history_old": [
+   "components/vector_icons/history_old.icon",
+   "chrome/app/vector_icons/history_old.icon"
+  ],
+  "history_chrome_refresh_old": [
+   "components/vector_icons/history_chrome_refresh_old.icon"
+  ],
+  "journeys_chrome_refresh_old": [
+   "components/omnibox/browser/vector_icons/journeys_chrome_refresh_old.icon"
+  ],
+  "journeys_old": [
+   "chrome/app/vector_icons/journeys_old.icon",
+   "components/omnibox/browser/vector_icons/journeys_old.icon"
+  ],
+  "download": [
+   "components/vector_icons/download.icon",
+   "chrome/app/vector_icons/download.icon"
+  ],
+  "download_menu_old": [
+   "chrome/app/vector_icons/download_menu_old.icon"
+  ],
+  "download_toolbar_button_chrome_refresh_old": [
+   "chrome/app/vector_icons/download_toolbar_button_chrome_refresh_old.icon"
+  ],
+  "download_toolbar_button_old": [
+   "chrome/app/vector_icons/download_toolbar_button_old.icon"
+  ],
+  "print": [
+   "components/vector_icons/print.icon",
+   "chrome/app/vector_icons/print.icon"
+  ],
+  "print_menu_old": [
+   "chrome/app/vector_icons/print_menu_old.icon"
+  ],
+  "printer_old": [
+   "components/vector_icons/printer_old.icon"
+  ],
+  "zoom_in": [
+   "chrome/app/vector_icons/zoom_in.icon"
+  ],
+  "zoom_in_old": [
+   "chrome/app/vector_icons/zoom_in_old.icon"
+  ],
+  "zoom_plus_chrome_refresh_old": [
+   "chrome/app/vector_icons/zoom_plus_chrome_refresh_old.icon"
+  ],
+  "zoom_plus_menu_refresh_old": [
+   "chrome/app/vector_icons/zoom_plus_menu_refresh_old.icon"
+  ],
+  "zoom_out": [
+   "chrome/app/vector_icons/zoom_out.icon"
+  ],
+  "zoom_minus_chrome_refresh_old": [
+   "chrome/app/vector_icons/zoom_minus_chrome_refresh_old.icon"
+  ],
+  "zoom_minus_menu_refresh_old": [
+   "chrome/app/vector_icons/zoom_minus_menu_refresh_old.icon"
+  ],
+  "zoom_minus_old": [
+   "chrome/app/vector_icons/zoom_minus_old.icon"
+  ],
+  "fullscreen": [
+   "chrome/app/vector_icons/fullscreen.icon"
+  ],
+  "fullscreen_old": [
+   "chrome/app/vector_icons/fullscreen_old.icon"
+  ],
+  "fullscreen_refresh_old": [
+   "chrome/app/vector_icons/fullscreen_refresh_old.icon"
+  ],
+  "search": [
+   "components/vector_icons/search.icon"
+  ],
+  "search_old": [
+   "components/vector_icons/search_old.icon"
+  ],
+  "search_chrome_refresh_old": [
+   "components/vector_icons/search_chrome_refresh_old.icon"
+  ],
+  "search_menu_old": [
+   "chrome/app/vector_icons/search_menu_old.icon"
+  ],
+  "find_in_page": [
+   "chrome/app/vector_icons/find_in_page.icon",
+   "components/omnibox/browser/vector_icons/find_in_page.icon"
+  ],
+  "find_in_page_chrome_refresh_old": [
+   "components/omnibox/browser/vector_icons/find_in_page_chrome_refresh_old.icon"
+  ],
+  "settings": [
+   "components/vector_icons/settings.icon",
+   "chrome/app/vector_icons/settings.icon"
+  ],
+  "settings_old": [
+   "components/vector_icons/settings_old.icon"
+  ],
+  "settings_chrome_refresh_old": [
+   "components/vector_icons/settings_chrome_refresh_old.icon"
+  ],
+  "settings_menu_old": [
+   "chrome/app/vector_icons/settings_menu_old.icon"
+  ],
+  "settings_outline_old": [
+   "components/vector_icons/settings_outline_old.icon"
+  ],
+  "exit_menu_old": [
+   "chrome/app/vector_icons/exit_menu_old.icon"
+  ],
+  "exit_to_app": [
+   "chrome/app/vector_icons/exit_to_app.icon"
+  ],
+  "extension_chrome_refresh_old": [
+   "components/vector_icons/extension_chrome_refresh_old.icon"
+  ],
+  "extension_old": [
+   "components/vector_icons/extension_old.icon"
+  ],
+  "chrome_extension": [
+   "components/vector_icons/chrome_extension.icon"
+  ],
+  "extension_app_old": [
+   "components/omnibox/browser/vector_icons/extension_app_old.icon"
+  ],
+  "password_manager": [
+   "components/vector_icons/password_manager.icon"
+  ],
+  "password_manager_old": [
+   "components/vector_icons/password_manager_old.icon"
+  ],
+  "password": [
+   "chrome/app/vector_icons/password.icon"
+  ],
+  "account_circle": [
+   "components/vector_icons/account_circle.icon",
+   "chrome/app/vector_icons/account_circle.icon"
+  ],
+  "account_circle_old": [
+   "components/vector_icons/account_circle_old.icon",
+   "chrome/app/vector_icons/account_circle_old.icon"
+  ],
+  "account_circle_chrome_refresh_old": [
+   "components/vector_icons/account_circle_chrome_refresh_old.icon",
+   "chrome/app/vector_icons/account_circle_chrome_refresh_old.icon"
+  ],
+  "account_box": [
+   "chrome/app/vector_icons/account_box.icon",
+   "ui/views/vector_icons/account_box.icon"
+  ],
+  "account_box_old": [
+   "chrome/app/vector_icons/account_box_old.icon",
+   "ui/views/vector_icons/account_box_old.icon"
+  ],
+  "account_manage_chrome_refresh_old": [
+   "chrome/app/vector_icons/account_manage_chrome_refresh_old.icon"
+  ],
+  "devices": [
+   "components/vector_icons/devices.icon",
+   "chrome/app/vector_icons/devices.icon"
+  ],
+  "devices_old": [
+   "components/vector_icons/devices_old.icon",
+   "chrome/app/vector_icons/devices_old.icon"
+  ],
+  "devices_chrome_refresh_old": [
+   "chrome/app/vector_icons/devices_chrome_refresh_old.icon"
+  ],
+  "cast": [
+   "components/vector_icons/cast.icon",
+   "chrome/app/vector_icons/cast.icon"
+  ],
+  "cast_old": [
+   "components/vector_icons/cast_old.icon"
+  ],
+  "cast_chrome_refresh_old": [
+   "chrome/app/vector_icons/cast_chrome_refresh_old.icon"
+  ],
+  "qr_code": [
+   "chrome/app/vector_icons/qr_code.icon"
+  ],
+  "qr_code_chrome_refresh_old": [
+   "chrome/app/vector_icons/qr_code_chrome_refresh_old.icon"
+  ],
+  "qrcode_generator_custom": [
+   "chrome/app/vector_icons/qrcode_generator_custom.icon"
+  ],
+  "tab_group_old": [
+   "chrome/app/vector_icons/tab_group_old.icon"
+  ],
+  "help": [
+   "components/vector_icons/help.icon"
+  ],
+  "help_old": [
+   "components/vector_icons/help_old.icon"
+  ],
+  "help_custom": [
+   "chrome/app/vector_icons/help_custom.icon"
+  ],
+  "help_menu_old": [
+   "chrome/app/vector_icons/help_menu_old.icon"
+  ],
+  "help_outline_old": [
+   "components/vector_icons/help_outline_old.icon"
+  ],
+  "more_tools_menu_old": [
+   "chrome/app/vector_icons/more_tools_menu_old.icon"
+  ],
+  "delete": [
+   "chrome/app/vector_icons/delete.icon",
+   "ui/views/vector_icons/delete.icon"
+  ],
+  "delete_old": [
+   "chrome/app/vector_icons/delete_old.icon"
+  ],
+  "trash_can_old": [
+   "chrome/app/vector_icons/trash_can_old.icon"
+  ],
+  "trash_can_refresh_old": [
+   "chrome/app/vector_icons/trash_can_refresh_old.icon"
+  ],
+  "edit": [
+   "components/vector_icons/edit.icon",
+   "chrome/app/vector_icons/edit.icon"
+  ],
+  "edit_old": [
+   "components/vector_icons/edit_old.icon"
+  ],
+  "edit_chrome_refresh_old": [
+   "components/vector_icons/edit_chrome_refresh_old.icon",
+   "chrome/app/vector_icons/edit_chrome_refresh_old.icon"
+  ],
+  "link": [
+   "components/vector_icons/link.icon"
+  ],
+  "link_old": [
+   "components/vector_icons/link_old.icon"
+  ],
+  "link_chrome_refresh_old": [
+   "chrome/app/vector_icons/link_chrome_refresh_old.icon"
+  ],
+  "open_in_new": [
+   "chrome/app/vector_icons/open_in_new.icon",
+   "ui/views/vector_icons/open_in_new.icon"
+  ],
+  "open_in_new_old": [
+   "chrome/app/vector_icons/open_in_new_old.icon"
+  ],
+  "open_in_new_chrome_refresh_old": [
+   "chrome/app/vector_icons/open_in_new_chrome_refresh_old.icon"
+  ],
+  "launch_old": [
+   "components/vector_icons/launch_old.icon",
+   "ui/views/vector_icons/launch_old.icon"
+  ],
+  "launch_chrome_refresh_old": [
+   "components/vector_icons/launch_chrome_refresh_old.icon"
+  ],
+  "file_save": [
+   "chrome/app/vector_icons/file_save.icon"
+  ],
+  "file_save_old": [
+   "chrome/app/vector_icons/file_save_old.icon"
+  ],
+  "file_save_chrome_refresh_old": [
+   "chrome/app/vector_icons/file_save_chrome_refresh_old.icon"
+  ],
+  "content_copy": [
+   "components/vector_icons/content_copy.icon"
+  ],
+  "content_copy_old": [
+   "components/vector_icons/content_copy_old.icon"
+  ],
+  "content_cut": [
+   "chrome/app/vector_icons/content_cut.icon"
+  ],
+  "content_paste": [
+   "components/vector_icons/content_paste.icon",
+   "chrome/app/vector_icons/content_paste.icon"
+  ],
+  "content_paste_old": [
+   "components/vector_icons/content_paste_old.icon"
+  ],
+  "picture_in_picture": [
+   "components/vector_icons/picture_in_picture.icon"
+  ],
+  "picture_in_picture_old": [
+   "components/vector_icons/picture_in_picture_old.icon"
+  ],
+  "picture_in_picture_alt": [
+   "components/vector_icons/picture_in_picture_alt.icon",
+   "chrome/app/vector_icons/picture_in_picture_alt.icon"
+  ],
+  "picture_in_picture_alt_old": [
+   "components/vector_icons/picture_in_picture_alt_old.icon",
+   "chrome/app/vector_icons/picture_in_picture_alt_old.icon"
+  ],
+  "volume_up": [
+   "components/vector_icons/volume_up.icon"
+  ],
+  "volume_up_old": [
+   "components/vector_icons/volume_up_old.icon"
+  ],
+  "volume_up_chrome_refresh_old": [
+   "components/vector_icons/volume_up_chrome_refresh_old.icon"
+  ],
+  "volume_off": [
+   "components/vector_icons/volume_off.icon"
+  ],
+  "volume_off_chrome_refresh_old": [
+   "components/vector_icons/volume_off_chrome_refresh_old.icon"
+  ],
+  "mic": [
+   "components/vector_icons/mic.icon"
+  ],
+  "mic_old": [
+   "components/vector_icons/mic_old.icon"
+  ],
+  "mic_chrome_refresh_old": [
+   "components/vector_icons/mic_chrome_refresh_old.icon"
+  ],
+  "location_on": [
+   "components/vector_icons/location_on.icon"
+  ],
+  "location_on_old": [
+   "components/vector_icons/location_on_old.icon"
+  ],
+  "location_on_chrome_refresh_old": [
+   "components/vector_icons/location_on_chrome_refresh_old.icon"
+  ],
+  "translate": [
+   "components/omnibox/browser/vector_icons/translate.icon"
+  ],
+  "translate_old": [
+   "chrome/app/vector_icons/translate_old.icon"
+  ],
+  "g_translate": [
+   "components/vector_icons/g_translate.icon",
+   "chrome/app/vector_icons/g_translate.icon"
+  ],
+  "keep": [
+   "chrome/app/vector_icons/keep.icon",
+   "ui/views/vector_icons/keep.icon"
+  ],
+  "keep_old": [
+   "chrome/app/vector_icons/keep_old.icon"
+  ],
+  "pin_old": [
+   "ui/views/vector_icons/pin_old.icon"
+  ],
+  "info": [
+   "components/vector_icons/info.icon",
+   "chrome/app/vector_icons/info.icon",
+   "ui/views/vector_icons/info.icon",
+   "components/omnibox/browser/vector_icons/info.icon"
+  ],
+  "info_old": [
+   "chrome/app/vector_icons/info_old.icon",
+   "ui/views/vector_icons/info_old.icon"
+  ],
+  "info_refresh_old": [
+   "components/vector_icons/info_refresh_old.icon"
+  ],
+  "info_outline_old": [
+   "components/vector_icons/info_outline_old.icon"
+  ],
+  "info_chrome_refresh_old": [
+   "ui/views/vector_icons/info_chrome_refresh_old.icon"
+  ],
+  "warning": [
+   "components/vector_icons/warning.icon"
+  ],
+  "warning_old": [
+   "components/vector_icons/warning_old.icon"
+  ],
+  "warning_outline_old": [
+   "components/vector_icons/warning_outline_old.icon"
+  ],
+  "not_secure_warning_chrome_refresh_old": [
+   "components/vector_icons/not_secure_warning_chrome_refresh_old.icon"
+  ],
+  "not_secure_warning_old": [
+   "components/vector_icons/not_secure_warning_old.icon"
+  ],
+  "lock": [
+   "components/vector_icons/lock.icon"
+  ],
+  "lock_old": [
+   "components/vector_icons/lock_old.icon"
+  ],
+  "https_valid_old": [
+   "components/vector_icons/https_valid_old.icon"
+  ],
+  "page_info_custom": [
+   "components/omnibox/browser/vector_icons/page_info_custom.icon"
+  ],
+  "secure_page_info_chrome_refresh_old": [
+   "components/omnibox/browser/vector_icons/secure_page_info_chrome_refresh_old.icon"
+  ],
+  "http_chrome_refresh_old": [
+   "components/omnibox/browser/vector_icons/http_chrome_refresh_old.icon"
+  ],
+  "http_old": [
+   "components/omnibox/browser/vector_icons/http_old.icon"
+  ],
+  "public": [
+   "components/omnibox/browser/vector_icons/public.icon"
+  ],
+  "performance_old": [
+   "chrome/app/vector_icons/performance_old.icon"
+  ],
+  "performance_speedometer_old": [
+   "chrome/app/vector_icons/performance_speedometer_old.icon"
+  ],
+  "speed": [
+   "chrome/app/vector_icons/speed.icon"
+  ],
+  "code": [
+   "components/vector_icons/code.icon",
+   "chrome/app/vector_icons/code.icon"
+  ],
+  "code_old": [
+   "components/vector_icons/code_old.icon"
+  ],
+  "code_chrome_refresh_old": [
+   "components/vector_icons/code_chrome_refresh_old.icon"
+  ],
+  "developer_tools_old": [
+   "chrome/app/vector_icons/developer_tools_old.icon"
+  ],
+  "reading_list_old": [
+   "chrome/app/vector_icons/reading_list_old.icon"
+  ],
+  "menu_book": [
+   "chrome/app/vector_icons/menu_book.icon"
+  ],
+  "menu_book_chrome_refresh_old": [
+   "chrome/app/vector_icons/menu_book_chrome_refresh_old.icon"
+  ],
+  "book": [
+   "components/omnibox/browser/vector_icons/book.icon"
+  ],
+  "split_scene": [
+   "chrome/app/vector_icons/split_scene.icon"
+  ],
+  "split_scene_old": [
+   "chrome/app/vector_icons/split_scene_old.icon"
+  ],
+  "spark": [
+   "components/omnibox/browser/vector_icons/spark.icon"
+  ],
+  "tab": [
+   "chrome/app/vector_icons/tab.icon",
+   "ui/views/vector_icons/tab.icon",
+   "components/omnibox/browser/vector_icons/tab.icon"
+  ],
+  "tab_old": [
+   "chrome/app/vector_icons/tab_old.icon"
+  ],
+  "sync": [
+   "components/vector_icons/sync.icon"
+  ],
+  "sync_old": [
+   "components/vector_icons/sync_old.icon"
+  ],
+  "sync_chrome_refresh_old": [
+   "components/vector_icons/sync_chrome_refresh_old.icon",
+   "chrome/app/vector_icons/sync_chrome_refresh_old.icon"
+  ],
+  "science": [
+   "components/vector_icons/science.icon"
+  ],
+  "science_old": [
+   "components/vector_icons/science_old.icon"
+  ],
+  "feedback": [
+   "components/vector_icons/feedback.icon",
+   "chrome/app/vector_icons/feedback.icon"
+  ],
+  "feedback_old": [
+   "components/vector_icons/feedback_old.icon"
+  ],
+  "close": [
+   "components/vector_icons/close.icon",
+   "chrome/app/vector_icons/close.icon",
+   "ui/views/vector_icons/close.icon"
+  ],
+  "close_old": [
+   "components/vector_icons/close_old.icon",
+   "ui/views/vector_icons/close_old.icon"
+  ],
+  "close_chrome_refresh_old": [
+   "components/vector_icons/close_chrome_refresh_old.icon",
+   "chrome/app/vector_icons/close_chrome_refresh_old.icon"
+  ],
+  "close_small": [
+   "components/vector_icons/close_small.icon",
+   "chrome/app/vector_icons/close_small.icon"
+  ],
+  "close_small_old": [
+   "components/vector_icons/close_small_old.icon"
+  ],
+  "tab_close": [
+   "chrome/app/vector_icons/tab_close.icon"
+  ],
+  "tab_close_normal_old": [
+   "chrome/app/vector_icons/tab_close_normal_old.icon"
+  ],
+  "close_tab_chrome_refresh_old": [
+   "chrome/app/vector_icons/close_tab_chrome_refresh_old.icon"
+  ],
+  "ic_close_old": [
+   "ui/views/vector_icons/ic_close_old.icon"
+  ],
+  "close_rounded_old": [
+   "components/vector_icons/close_rounded_old.icon"
+  ],
+  "page_chrome_refresh_old": [
+   "components/omnibox/browser/vector_icons/page_chrome_refresh_old.icon"
+  ],
+  "name_window_old": [
+   "chrome/app/vector_icons/name_window_old.icon"
+  ],
+  "send": [
+   "components/vector_icons/send.icon",
+   "components/omnibox/browser/vector_icons/send.icon"
+  ],
+  "chrome_product": [
+   "chrome/app/vector_icons/chrome_product.icon",
+   "components/omnibox/browser/vector_icons/chrome_product.icon"
+  ],
+  "product_old": [
+   "components/omnibox/browser/vector_icons/product_old.icon"
+  ],
+  "product_chrome_refresh_old": [
+   "components/omnibox/browser/vector_icons/product_chrome_refresh_old.icon"
+  ]
  }
 }
