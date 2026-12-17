@@ -1,6 +1,6 @@
 --- a/chrome/browser/ui/color/chrome_color_mixers.cc
 +++ b/chrome/browser/ui/color/chrome_color_mixers.cc
-@@ -23,10 +23,96 @@
+@@ -23,10 +23,105 @@
  #include "chrome/browser/ui/color/omnibox_color_mixer.h"
  #include "chrome/browser/ui/color/product_specifications_color_mixer.h"
  #include "chrome/browser/ui/color/tab_strip_color_mixer.h"
@@ -92,12 +92,21 @@
 +  mixer[ui::kColorMenuItemForeground] = {ink_strong};
 +  mixer[ui::kColorMenuItemForegroundSelected] = {ink_strong};
 +  mixer[ui::kColorMenuIcon] = {menu_icon};
++  // Bubbles and menus: Gloop's line color and a soft blue shadow, as in
++  // Electron Gloop's menus (0 20px 44px rgba(30,36,110,.42)).
++  mixer[ui::kColorBubbleBorder] = {line};
++  mixer[ui::kColorShadowValueAmbientShadowElevationSixteen] = {
++      dark ? SkColorSetARGB(0x8C, 0x00, 0x00, 0x00)
++           : SkColorSetARGB(0x6B, 0x1E, 0x24, 0x6E)};
++  mixer[ui::kColorShadowValueKeyShadowElevationSixteen] = {
++      dark ? SkColorSetARGB(0x66, 0x00, 0x00, 0x00)
++           : SkColorSetARGB(0x40, 0x1E, 0x24, 0x6E)};
 +}
 +
  class ChromeColorProviderUtilsCallbacks
      : public ui::ColorProviderUtilsCallbacks {
   public:
-@@ -87,6 +173,7 @@
+@@ -87,6 +182,7 @@
  
    // Must be the last one in order to override other mixer colors.
    AddNativeChromeColorMixer(provider, key);
@@ -793,7 +802,7 @@
  
    BOOL show_cues;
    show_mnemonics =
-@@ -25,6 +24,15 @@
+@@ -25,6 +24,18 @@
    separator_upper_height = 5;
    separator_lower_height = 7;
  
@@ -805,6 +814,9 @@
 +  item_vertical_margin = 8;
 +  item_corner_radius = 10;
 +  separator_horizontal_border_padding = 10;
++  // A thin outline and a soft shadow (Gloop colors, chrome_color_mixers.cc).
++  use_outer_border = true;
++  bubble_menu_shadow_elevation = 16;
 +
    use_bubble_border = corner_radius > 0;
  }
