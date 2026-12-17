@@ -849,3 +849,145 @@
  
    // Create request access button.
    if (base::FeatureList::IsEnabled(
+--- a/components/neterror/resources/neterror.css
++++ b/components/neterror/resources/neterror.css
+@@ -701,3 +701,70 @@
+     display: none;
+   }
+ }
++
++/* Gloop: Gloop's look for pages that can't load (Electron Gloop's error page): Nunito, Gloop's
++ * colors, pill buttons and the Gloop blob instead of Chromium's pictures. */
++body.neterror {
++  --background-color: #fff;
++  --text-color: #4A4F7A;
++  --heading-color: #1E2150;
++  --link-color: #4A52C9;
++  --google-blue-600: #4A52C9;
++  --google-blue-300: #B8BFFF;
++  --primary-button-fill-color: #2A2E66;
++  --primary-button-fill-color-active: #1E2150;
++  --primary-button-text-color: #fff;
++  --secondary-button-fill-color: #fff;
++  --secondary-button-border-color: #DADDF7;
++  --secondary-button-text-color: #2A2E66;
++  --secondary-button-hover-fill-color: #EEF0FF;
++  font-family: Nunito, 'Segoe UI', system-ui, sans-serif !important;
++  font-weight: 600;
++}
++body.neterror h1,
++body.neterror h1 span {
++  color: var(--heading-color);
++  font-weight: 900;
++  letter-spacing: -0.4px;
++}
++body.neterror button {
++  border-radius: 999px;
++  font-family: inherit;
++  font-weight: 800;
++}
++body.neterror .error-code {
++  color: #5A5F8C;
++  font-weight: 700;
++}
++body.neterror .icon-generic,
++body.neterror .icon-disabled {
++  content: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 30%22%3E%3Cpath d=%22M10 3.5C14.5 3.5 17.5 6.6 17.5 10.6C17.5 12.4 18.4 13.3 19.6 14.1C21.4 15.3 21.8 17.6 20.5 19.3C19.2 21 16.8 21.1 15.3 19.8C14.2 18.8 13.2 18.2 11.2 18.4C6.5 18.9 2.5 15.4 2.5 11C2.5 6.8 5.8 3.5 10 3.5Z%22 fill=%22%23C9CEFF%22/%3E%3Cpath d=%22M7.5 10.2q1-1 2 0M12.5 10.2q1-1 2 0%22 fill=%22none%22 stroke=%22%232A2E66%22 stroke-width=%22.9%22 stroke-linecap=%22round%22/%3E%3Cpath d=%22M8.8 14.2q2.2-1.4 4.4 0%22 fill=%22none%22 stroke=%22%232A2E66%22 stroke-width=%22.9%22 stroke-linecap=%22round%22/%3E%3C/svg%3E");
++  height: 72px;
++  width: 58px;
++}
++body.neterror .icon-info {
++  content: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 30%22%3E%3Cpath d=%22M10 3.5C14.5 3.5 17.5 6.6 17.5 10.6C17.5 12.4 18.4 13.3 19.6 14.1C21.4 15.3 21.8 17.6 20.5 19.3C19.2 21 16.8 21.1 15.3 19.8C14.2 18.8 13.2 18.2 11.2 18.4C6.5 18.9 2.5 15.4 2.5 11C2.5 6.8 5.8 3.5 10 3.5Z%22 fill=%22%23C9CEFF%22/%3E%3Cpath d=%22M10.2 8.2v.01M10.2 11v4%22 fill=%22none%22 stroke=%22%232A2E66%22 stroke-width=%221.3%22 stroke-linecap=%22round%22/%3E%3C/svg%3E");
++  height: 72px;
++  width: 58px;
++}
++body.neterror .icon-offline {
++  content: url("data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 30%22%3E%3Cpath d=%22M10 3.5C14.5 3.5 17.5 6.6 17.5 10.6C17.5 12.4 18.4 13.3 19.6 14.1C21.4 15.3 21.8 17.6 20.5 19.3C19.2 21 16.8 21.1 15.3 19.8C14.2 18.8 13.2 18.2 11.2 18.4C6.5 18.9 2.5 15.4 2.5 11C2.5 6.8 5.8 3.5 10 3.5Z%22 fill=%22%23C9CEFF%22/%3E%3Cpath d=%22M7.5 10.2q1-1 2 0M12.5 10.2q1-1 2 0%22 fill=%22none%22 stroke=%22%232A2E66%22 stroke-width=%22.9%22 stroke-linecap=%22round%22/%3E%3Cpath d=%22M8.8 14.2q2.2-1.4 4.4 0%22 fill=%22none%22 stroke=%22%232A2E66%22 stroke-width=%22.9%22 stroke-linecap=%22round%22/%3E%3Cpath d=%22M17.6 20.2c0 0 1.4 2.4 1.4 3.4a1.4 1.4 0 0 1-2.8 0c0-1 1.4-3.4 1.4-3.4z%22 fill=%22%23C9CEFF%22/%3E%3C/svg%3E");
++  height: 72px;
++  width: 58px;
++}
++@media (prefers-color-scheme: dark) {
++  body.neterror {
++    --background-color: #191A2E;
++    --text-color: #C3C6E4;
++    --heading-color: #F4F4FC;
++    --link-color: #B8BFFF;
++    --google-blue-600: #B8BFFF;
++    --primary-button-fill-color: #B8BFFF;
++    --primary-button-fill-color-active: #CCD1FF;
++    --primary-button-text-color: #1E2150;
++    --secondary-button-fill-color: #23253C;
++    --secondary-button-border-color: #2E3150;
++    --secondary-button-text-color: #F4F4FC;
++    --secondary-button-hover-fill-color: #2E3150;
++  }
++}
+--- a/components/omnibox/browser/location_bar_model_impl.cc
++++ b/components/omnibox/browser/location_bar_model_impl.cc
+@@ -4,12 +4,14 @@
+ 
+ #include "components/omnibox/browser/location_bar_model_impl.h"
+ 
++#include <optional>
+ #include <string>
+ 
+ #include "base/check.h"
+ #include "base/feature_list.h"
+ #include "base/metrics/field_trial_params.h"
+ #include "base/notreached.h"
++#include "base/strings/string_util.h"
+ #include "base/strings/utf_string_conversions.h"
+ #include "base/time/time.h"
+ #include "build/build_config.h"
+@@ -65,7 +67,51 @@
+   return GetFormattedURL(url_formatter::kFormatUrlOmitDefaults);
+ }
+ 
++
++namespace {
++
++// Gloop: Gloop's own pages read gloop://… in the address bar, as in Electron
++// Gloop. (Only the text shown: the page itself is unchanged.)
++std::optional<std::u16string> GloopDisplayUrl(const GURL& url) {
++  static constexpr char kGloopUi[] =
++      "chrome-extension://ijiigommlaffmokdgjhmmffmehigjcjg/";
++  std::string page;
++  if (base::StartsWith(url.spec(), "chrome://history/")) {
++    page = "library";
++  } else if (base::StartsWith(url.spec(), kGloopUi)) {
++    static constexpr struct {
++      const char* file;
++      const char* name;
++    } kPages[] = {{"/settings.html", "settings"},
++                  {"/ai.html", "ai"},
++                  {"/welcome.html", "welcome"},
++                  {"/home.html", "home"}};
++    for (const auto& p : kPages) {
++      if (url.path() == p.file) {
++        page = p.name;
++      }
++    }
++  }
++  if (page.empty()) {
++    return std::nullopt;
++  }
++  std::string out = "gloop://" + page;
++  if (url.has_query()) {
++    out += "/?" + std::string(url.query());
++  }
++  return base::UTF8ToUTF16(out);
++}
++
++}  // namespace
++
+ std::u16string LocationBarModelImpl::GetURLForDisplay() const {
++  // Only the resting text: editing shows the real address.
++  if (ShouldDisplayURL()) {
++    if (std::optional<std::u16string> gloop_url = GloopDisplayUrl(GetURL())) {
++      return *gloop_url;
++    }
++  }
++
+   // For the contextual tasks page, apply "origin-swapping" logic in order to
+   // display the proper URL in the Omnibox.
+   if (IsContextualTasksPage()) {
