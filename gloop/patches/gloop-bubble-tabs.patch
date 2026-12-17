@@ -36,6 +36,27 @@
      return color;
    }
  
+@@ -329,13 +337,18 @@
+ }
+ 
+ gfx::Insets TabStyle::GetContentsInsets() const {
++  // Gloop: tabs are 12 px taller (40 px bubbles), so pad 6 px more above and
++  // below to keep icons centred in the bubble.
++  constexpr int kGloopExtraVerticalPadding = 6;
+   return gfx::Insets::TLBR(
+       GetLayoutConstant(LayoutConstant::kTabVerticalPadding) +
+-          GetLayoutConstant(LayoutConstant::kTabStripPadding),
++          GetLayoutConstant(LayoutConstant::kTabStripPadding) +
++          kGloopExtraVerticalPadding,
+       GetBottomExtensionWidth() +
+           GetLayoutConstant(LayoutConstant::kTabHorizontalPadding),
+       GetLayoutConstant(LayoutConstant::kTabVerticalPadding) +
+-          GetLayoutConstant(LayoutConstant::kTabStripPadding),
++          GetLayoutConstant(LayoutConstant::kTabStripPadding) +
++          kGloopExtraVerticalPadding,
+       GetBottomExtensionWidth() +
+           GetLayoutConstant(LayoutConstant::kTabHorizontalPadding));
+ }
 --- a/chrome/browser/ui/views/tabs/common/horizontal_tab_style_views.cc
 +++ b/chrome/browser/ui/views/tabs/common/horizontal_tab_style_views.cc
 @@ -544,8 +544,9 @@
@@ -62,3 +83,20 @@
    // In the active and selected cases, always paint the tab background. The fill
    // image may be transparent.
    if (selection_state == TabStyle::TabSelectionState::kActive ||
+@@ -902,12 +908,10 @@
+   // Get the width of the top of the tab by subtracting the width of the outer
+   // corners.
+   const int ideal_radius = tab_style()->GetTopCornerRadius();
+-  const int top_width = width - ideal_radius * 2;
+-
+-  // To maintain a round-rect appearance, ensure at least one third of the top
+-  // of the tab is flat.
+-  const float radius = top_width / 3.f;
+-  return std::clamp<float>(radius, 0, ideal_radius);
++  // Gloop: tabs are round bubbles, so the radius may reach half the width of
++  // the tab's body (the tab minus its bottom extensions).
++  const int body_width = width - tab_style()->GetBottomExtensionWidth() * 2;
++  return std::clamp<float>(body_width / 2.f, 0, ideal_radius);
+ }
+ 
+ gfx::RectF HorizontalTabStyleViews::ScaleAndAlignBounds(

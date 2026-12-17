@@ -171,6 +171,11 @@ EDITS = (
     ('chrome/browser/themes/theme_service.cc',
      re.compile(r'prefs::kBrowserColorScheme,\s*std::to_underlying\(ThemeService::BrowserColorScheme::kSystem\)\);'),
      'prefs::kBrowserColorScheme,\n      std::to_underlying(ThemeService::BrowserColorScheme::kLight));'),
+    # No tab search arrow in the tab strip, like Electron Gloop. Ctrl+Shift+A still opens it,
+    # and its right-click menu can pin it back.
+    ('chrome/browser/ui/tabs/tab_strip_prefs.cc',
+     re.compile(r'registry->RegisterBooleanPref\(prefs::kTabSearchPinnedToTabstrip, true\);'),
+     'registry->RegisterBooleanPref(prefs::kTabSearchPinnedToTabstrip, false);'),
 )
 # Edits whose replacement is None keep the captured start and change only the value after it.
 STABLE = {'"experimental"': '"stable"', 'CONTENT_SETTING_ASK': 'CONTENT_SETTING_ALLOW'}

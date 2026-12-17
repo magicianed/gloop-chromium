@@ -1,6 +1,6 @@
 --- a/chrome/browser/ui/color/chrome_color_mixers.cc
 +++ b/chrome/browser/ui/color/chrome_color_mixers.cc
-@@ -23,10 +23,75 @@
+@@ -23,10 +23,80 @@
  #include "chrome/browser/ui/color/omnibox_color_mixer.h"
  #include "chrome/browser/ui/color/product_specifications_color_mixer.h"
  #include "chrome/browser/ui/color/tab_strip_color_mixer.h"
@@ -19,7 +19,12 @@
 +// mode). Used when no theme or custom color is picked in Customize Gloop.
 +void AddGloopColorMixer(ui::ColorProvider* provider,
 +                        const ui::ColorProviderKey& key) {
-+  if (key.custom_theme || key.user_color.has_value() ||
++  // key.user_color is filled in from the Windows accent color even with no
++  // theme, so look at where the colors come from: baseline means nothing was
++  // picked (a custom color is kAccent, grey is kGrayscale).
++  if (key.custom_theme ||
++      key.user_color_source !=
++          ui::ColorProviderKey::UserColorSource::kBaseline ||
 +      key.forced_colors != ui::ColorProviderKey::ForcedColors::kNone) {
 +    return;
 +  }
@@ -76,7 +81,7 @@
  class ChromeColorProviderUtilsCallbacks
      : public ui::ColorProviderUtilsCallbacks {
   public:
-@@ -87,6 +152,7 @@
+@@ -87,6 +157,7 @@
  
    // Must be the last one in order to override other mixer colors.
    AddNativeChromeColorMixer(provider, key);
