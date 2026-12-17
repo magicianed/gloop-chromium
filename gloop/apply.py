@@ -176,6 +176,10 @@ EDITS = (
     ('chrome/browser/ui/tabs/tab_strip_prefs.cc',
      re.compile(r'registry->RegisterBooleanPref\(prefs::kTabSearchPinnedToTabstrip, true\);'),
      'registry->RegisterBooleanPref(prefs::kTabSearchPinnedToTabstrip, false);'),
+    # No Chrome footer bar ("Gloop" link + Customize button) under Gloop's home page.
+    ('components/search/ntp_features.cc',
+     re.compile(r'BASE_FEATURE\(kNtpFooter, base::FEATURE_ENABLED_BY_DEFAULT\);'),
+     'BASE_FEATURE(kNtpFooter, base::FEATURE_DISABLED_BY_DEFAULT);'),
 )
 # Edits whose replacement is None keep the captured start and change only the value after it.
 STABLE = {'"experimental"': '"stable"', 'CONTENT_SETTING_ASK': 'CONTENT_SETTING_ALLOW'}
