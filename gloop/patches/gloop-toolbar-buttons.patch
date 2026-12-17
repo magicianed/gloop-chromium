@@ -1,0 +1,65 @@
+--- a/chrome/browser/ui/toolbar/toolbar_actions_model.cc
++++ b/chrome/browser/ui/toolbar/toolbar_actions_model.cc
+@@ -204,6 +204,33 @@
+   }
+ }
+ 
++namespace {
++
++// Gloop: its own two toolbar buttons, the ad blocker's shield (bundled uBlock Origin) and the AI
++// button (Gloop's built-in extension), start pinned. Only once: unpinning one of them sticks.
++void PinGloopActions(ToolbarActionsModel* model,
++                     extensions::ExtensionPrefs* prefs,
++                     Profile* profile) {
++  if (profile->IsOffTheRecord()) {
++    return;
++  }
++  static constexpr const char* kGloopActions[] = {
++      "fhgfigofidcgmbifjcigefhgilmijghp",  // uBlock Origin (shield)
++      "ijiigommlaffmokdgjhmmffmehigjcjg",  // Gloop (AI button)
++  };
++  for (const char* id : kGloopActions) {
++    if (!model->HasAction(id) || prefs->WasPinnedByDefault(id).has_value()) {
++      continue;
++    }
++    prefs->SetWasPinnedByDefault(id, true);
++    if (!model->IsActionPinned(id) && !model->IsActionForcePinned(id)) {
++      model->SetActionVisibility(id, true);
++    }
++  }
++}
++
++}  // namespace
++
+ void ToolbarActionsModel::OnExtensionLoaded(
+     content::BrowserContext* browser_context,
+     const extensions::Extension* extension) {
+@@ -212,6 +239,7 @@
+   // hides the browser action and then disables and enables the extension.
+   if (!HasAction(extension->id()) && ShouldAddExtension(extension)) {
+     AddAction(extension->id());
++    PinGloopActions(this, extension_prefs_, profile_);
+   }
+ }
+ 
+@@ -344,6 +372,7 @@
+   for (Observer& observer : observers_) {
+     observer.OnToolbarModelInitialized();
+   }
++  PinGloopActions(this, extension_prefs_, profile_);
+ }
+ 
+ bool ToolbarActionsModel::ShouldAddExtension(
+--- a/chrome/browser/ui/views/omnibox/omnibox_view_views.cc
++++ b/chrome/browser/ui/views/omnibox/omnibox_view_views.cc
+@@ -397,6 +397,10 @@
+   std::optional<std::u16string> maybe_a11y_placeholder_text;
+   omnibox::ComputePlaceholderText(location_bar_view_, placeholder_text,
+                                   maybe_a11y_placeholder_text);
++  // Gloop: the address bar's hint, as in Electron Gloop ("Ask Google or type a URL" otherwise).
++  if (base::EndsWith(placeholder_text, u" or type a URL")) {
++    placeholder_text = u"Search or type a URL";
++  }
+   SetPlaceholderText(placeholder_text);
+   const std::u16string a11y_text =
+       maybe_a11y_placeholder_text.value_or(placeholder_text);
