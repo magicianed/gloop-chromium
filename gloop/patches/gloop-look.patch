@@ -422,6 +422,17 @@
      BrowserWindowInterface* browser_window_interface,
 --- a/chrome/browser/ui/views/toolbar/toolbar_view.cc
 +++ b/chrome/browser/ui/views/toolbar/toolbar_view.cc
+@@ -417,8 +417,8 @@
+   if (!browser_->GetProfile()->IsGuestSession() &&
+       !features::IsWebUIExtensionsContainerEnabled()) {
+     extensions_container = std::make_unique<ExtensionsToolbarDesktop>(browser_);
+-
+-    toolbar_divider = std::make_unique<ToolbarDivider>();
++    // Gloop: no divider between the pinned buttons and the menu button, as in
++    // Electron Gloop.
+   }
+ 
+   std::unique_ptr<MediaToolbarButtonView> media_button;
 @@ -617,6 +617,9 @@
                                     browser_->GetProfile()->IsGuestSession();
      else if (sab_value == "never")
@@ -814,3 +825,15 @@
      if (type_ == Type::kActionableSubMenu) {
        if (submenu_area_of_actionable_submenu_selected_) {
          item_bounds = GetSubmenuAreaOfActionableSubmenu();
+--- a/chrome/browser/ui/views/extensions/extensions_toolbar_desktop.cc
++++ b/chrome/browser/ui/views/extensions/extensions_toolbar_desktop.cc
+@@ -181,6 +181,9 @@
+ 
+   // Add extensions button.
+   AddMainItem(extensions_button_);
++  // Gloop: no puzzle-piece button, as in Electron Gloop. Extensions stay in the
++  // menu (Extensions), and pinned ones still show their own buttons.
++  extensions_button_->SetVisible(false);
+ 
+   // Create request access button.
+   if (base::FeatureList::IsEnabled(
