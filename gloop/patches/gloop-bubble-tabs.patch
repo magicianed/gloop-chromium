@@ -99,33 +99,27 @@
      }
  
      // Don't round the bottom corners to avoid creating dead space between tabs.
-@@ -188,6 +195,19 @@
+@@ -188,6 +195,12 @@
      return path.detach();
    }
  
 +  // Gloop: the active tab is its bubble joined to the toolbar card by a
 +  // gooey bridge that drips down from the bubble when the tab is picked.
 +  if (!delegate_->IsSplit()) {
-+    SkPath gloop_path = GetGloopActivePath(aligned_bounds, scale);
-+    gfx::PointF gloop_origin(delegate_->GetView()->origin());
-+    gloop_origin.Scale(scale);
-+    gloop_path.offset(-gloop_origin.x(), -gloop_origin.y());
-+    if (flags.render_units == TabStyle::RenderUnits::kDips && scale != 1.0f) {
-+      gloop_path.transform(SkMatrix::Scale(1.0f / scale, 1.0f / scale));
-+    }
-+    return gloop_path;
++    return GetGloopActivePath(aligned_bounds, scale, flags);
 +  }
 +
    // Compute `extension` as the width outside the separators.  This is a fixed
    // value equal to the normal corner radius.
    const float extension = extension_corner_radius;
-@@ -349,6 +369,80 @@
+@@ -349,6 +362,89 @@
    return path.detach();
  }
  
 +SkPath HorizontalTabStyleViews::GetGloopActivePath(
 +    const gfx::RectF& aligned_bounds,
-+    float scale) const {
++    float scale,
++    const TabPathFlags& flags) const {
 +  const float ext = tab_style()->GetBottomCornerRadius() * scale;
 +  const float bub_left = aligned_bounds.x() + ext;
 +  const float bub_right = aligned_bounds.right() - ext;
@@ -194,13 +188,21 @@
 +    path.lineTo(m[kB].x(), bottom);
 +    path.close();
 +  }
++
++  // Relative to the tab, and back in DIPs if asked (as GetPath() does).
++  gfx::PointF origin(delegate_->GetView()->origin());
++  origin.Scale(scale);
++  path.offset(-origin.x(), -origin.y());
++  if (flags.render_units == TabStyle::RenderUnits::kDips && scale != 1.0f) {
++    path.transform(SkMatrix::Scale(1.0f / scale, 1.0f / scale));
++  }
 +  return path.detach();
 +}
 +
  std::optional<SkPath> HorizontalTabStyleViews::GetChildClipPath(
      float paint_recording_scale) const {
    // Clip children based on the tab's fill path. This has no effect except when
-@@ -544,8 +638,9 @@
+@@ -544,8 +640,9 @@
  
    const auto has_visible_background =
        [](const TabStyleViewDelegate* const delegate) {
@@ -212,7 +214,19 @@
                 (delegate->IsPinned() &&
                  tabs::IsNewHorizontalPinnedTabStylingEnabled());
        };
-@@ -693,6 +788,11 @@
+@@ -669,8 +766,10 @@
+     return TabGroupUnderline::kStrokeThickness;
+   }
+ 
++  // Gloop: no outline around the active tab's bubble and bridge (Chromium
++  // adds one when the tab and the frame are close in color, as in dark mode).
+   if (delegate_->IsActive()) {
+-    return delegate_->GetStrokeThickness();
++    return 0;
+   }
+ 
+   if (delegate_->IsPinned() && tabs::IsNewHorizontalPinnedTabStylingEnabled()) {
+@@ -693,6 +792,11 @@
      return true;
    }
  
@@ -224,7 +238,7 @@
    // In the active and selected cases, always paint the tab background. The fill
    // image may be transparent.
    if (selection_state == TabStyle::TabSelectionState::kActive ||
-@@ -902,12 +1002,10 @@
+@@ -902,12 +1006,10 @@
    // Get the width of the top of the tab by subtracting the width of the outer
    // corners.
    const int ideal_radius = tab_style()->GetTopCornerRadius();
@@ -243,14 +257,15 @@
  gfx::RectF HorizontalTabStyleViews::ScaleAndAlignBounds(
 --- a/chrome/browser/ui/views/tabs/common/horizontal_tab_style_views.h
 +++ b/chrome/browser/ui/views/tabs/common/horizontal_tab_style_views.h
-@@ -72,6 +72,11 @@
+@@ -72,6 +72,12 @@
    // Given a tab of width `width`, returns the radius to use for the corners.
    float GetTopCornerRadiusForWidth(int width) const;
  
 +  // Gloop: the active tab's bubble and its bridge into the toolbar card, in
 +  // the same pixel space as `aligned_bounds`.
 +  SkPath GetGloopActivePath(const gfx::RectF& aligned_bounds,
-+                            float scale) const;
++                            float scale,
++                            const TabPathFlags& flags) const;
 +
    // Returns a single separator's opacity based on whether it is the
    // logically `leading` separator. `for_layout` has the same meaning as in
