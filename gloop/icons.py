@@ -70,8 +70,8 @@ REPLACE = {
     'pin': 'keep keep_old pin_old',
     'info': 'info info_old info_refresh_old info_outline_old info_chrome_refresh_old',
     'warn': 'warning warning_old warning_outline_old not_secure_warning_chrome_refresh_old not_secure_warning_old',
-    'lock': 'lock lock_old https_valid_old',
-    'tune': 'page_info_custom secure_page_info_chrome_refresh_old',
+    # Secure pages show Gloop's lock in the address bar (Chromium draws a "tune" icon there).
+    'lock': 'lock lock_old https_valid_old page_info_custom secure_page_info_chrome_refresh_old',
     'globe': 'http_chrome_refresh_old http_old public',
     'gauge': 'performance_old performance_speedometer_old speed',
     'source': 'code code_old code_chrome_refresh_old developer_tools_old',

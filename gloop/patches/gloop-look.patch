@@ -1,6 +1,6 @@
 --- a/chrome/browser/ui/color/chrome_color_mixers.cc
 +++ b/chrome/browser/ui/color/chrome_color_mixers.cc
-@@ -23,10 +23,161 @@
+@@ -23,10 +23,195 @@
  #include "chrome/browser/ui/color/omnibox_color_mixer.h"
  #include "chrome/browser/ui/color/product_specifications_color_mixer.h"
  #include "chrome/browser/ui/color/tab_strip_color_mixer.h"
@@ -12,6 +12,7 @@
 +#include "ui/color/color_recipe.h"
 +#include "ui/color/color_transform.h"
  #include "ui/color/color_provider_utils.h"
++#include "ui/gfx/color_utils.h"
  
  namespace {
  
@@ -22,21 +23,54 @@
 +  // key.user_color is filled in from the Windows accent color even with no
 +  // theme, so look at where the colors come from: baseline means nothing was
 +  // picked (a custom color is kAccent, grey is kGrayscale).
++  // Gloop's window colors (Settings > Appearance), each with its dark-mode
++  // twin, as in Electron Gloop. Lavender is the default (no color picked);
++  // the others are stored as Chromium's user color.
++  struct GloopFrame {
++    SkColor light;
++    SkColor dark;
++  };
++  static constexpr GloopFrame kGloopFrames[] = {
++      {SkColorSetRGB(0xB8, 0xBF, 0xFF), SkColorSetRGB(0x26, 0x2A, 0x4D)},
++      {SkColorSetRGB(0xC9, 0xB8, 0xFF), SkColorSetRGB(0x30, 0x28, 0x4D)},
++      {SkColorSetRGB(0xB8, 0xDC, 0xFF), SkColorSetRGB(0x1F, 0x31, 0x49)},
++      {SkColorSetRGB(0xFF, 0xC4, 0xDE), SkColorSetRGB(0x43, 0x26, 0x3A)},
++      {SkColorSetRGB(0xBD, 0xEB, 0xD0), SkColorSetRGB(0x1F, 0x3B, 0x30)},
++  };
++  const GloopFrame* picked = nullptr;
++  if (key.user_color_source == ui::ColorProviderKey::UserColorSource::kAccent &&
++      key.user_color.has_value()) {
++    for (const GloopFrame& candidate : kGloopFrames) {
++      if (SkColorSetA(candidate.light, 0xFF) ==
++          SkColorSetA(key.user_color.value(), 0xFF)) {
++        picked = &candidate;
++      }
++    }
++  }
 +  if (key.custom_theme ||
-+      key.user_color_source !=
-+          ui::ColorProviderKey::UserColorSource::kBaseline ||
++      (key.user_color_source !=
++           ui::ColorProviderKey::UserColorSource::kBaseline &&
++       !picked) ||
 +      key.forced_colors != ui::ColorProviderKey::ForcedColors::kNone) {
 +    return;
 +  }
 +  const bool dark = key.color_mode == ui::ColorProviderKey::ColorMode::kDark;
-+  const SkColor frame =
-+      dark ? SkColorSetRGB(0x26, 0x2A, 0x4D) : SkColorSetRGB(0xB8, 0xBF, 0xFF);
++  const bool lavender = !picked || picked == &kGloopFrames[0];
++  const SkColor frame = picked ? (dark ? picked->dark : picked->light)
++                        : dark ? SkColorSetRGB(0x26, 0x2A, 0x4D)
++                               : SkColorSetRGB(0xB8, 0xBF, 0xFF);
 +  const SkColor panel =
 +      dark ? SkColorSetRGB(0x19, 0x1A, 0x2E) : SkColorSetRGB(0xF6, 0xF7, 0xFF);
 +  const SkColor bubble_hover =
-+      dark ? SkColorSetRGB(0x49, 0x4C, 0x6A) : SkColorSetRGB(0xEB, 0xED, 0xFF);
++      lavender ? (dark ? SkColorSetRGB(0x49, 0x4C, 0x6A)
++                       : SkColorSetRGB(0xEB, 0xED, 0xFF))
++               : color_utils::AlphaBlend(SK_ColorWHITE, frame,
++                                         dark ? 0.16f : 0.72f);
 +  const SkColor plus =
-+      dark ? SkColorSetRGB(0x33, 0x37, 0x58) : SkColorSetRGB(0xCC, 0xD1, 0xFF);
++      lavender ? (dark ? SkColorSetRGB(0x33, 0x37, 0x58)
++                       : SkColorSetRGB(0xCC, 0xD1, 0xFF))
++               : color_utils::AlphaBlend(SK_ColorWHITE, frame,
++                                         dark ? 0.06f : 0.28f);
 +  const SkColor ink =
 +      dark ? SkColorSetRGB(0xE6, 0xE7, 0xF5) : SkColorSetRGB(0x23, 0x26, 0x4A);
 +  const SkColor ink_strong =
@@ -162,7 +196,7 @@
  class ChromeColorProviderUtilsCallbacks
      : public ui::ColorProviderUtilsCallbacks {
   public:
-@@ -87,6 +238,7 @@
+@@ -87,6 +272,7 @@
  
    // Must be the last one in order to override other mixer colors.
    AddNativeChromeColorMixer(provider, key);
@@ -340,21 +374,100 @@
      if (features::IsGlassFrameEnabled()) {
 --- a/chrome/browser/ui/views/tabs/tab_width_constraints.cc
 +++ b/chrome/browser/ui/views/tabs/tab_width_constraints.cc
-@@ -30,7 +30,10 @@
+@@ -18,6 +18,22 @@
+   return TransformForPinnednessAndOpenness(min_width);
+ }
+ 
++namespace {
++
++// Gloop: Settings' "Tabs show" choice.
++bool g_gloop_tabs_show_names = false;
++
++bool GloopTabsShowNames() {
++  return g_gloop_tabs_show_names;
++}
++
++}  // namespace
++
++// static
++void TabWidthConstraints::SetGloopTabsShowNames(bool show_names) {
++  g_gloop_tabs_show_names = show_names;
++}
++
+ float TabWidthConstraints::GetLayoutCrossoverWidth() const {
+   return TransformForPinnednessAndOpenness(size_info_.min_active_width);
+ }
+@@ -30,7 +46,12 @@
      float width) const {
    if (state_.IsClosed()) {
      return TabStyle::Get()->GetTabOverlap();
 -  } else if (state_.pinned() == TabPinned::kPinned) {
 +  } else if (state_.pinned() == TabPinned::kPinned ||
-+             state_.active() != TabActive::kActive) {
++             (state_.active() != TabActive::kActive &&
++              !GloopTabsShowNames())) {
 +    // Gloop: tabs you're not on are round bubbles showing just their icon;
-+    // only the active tab opens up to show its name.
++    // only the active tab opens up to show its name (unless Settings says
++    // every tab shows its name).
      return size_info_.pinned_tab_width;
    } else {
      return width;
 --- a/chrome/browser/ui/views/tabs/tab_container.cc
 +++ b/chrome/browser/ui/views/tabs/tab_container.cc
-@@ -271,11 +271,12 @@
+@@ -4,6 +4,10 @@
+ 
+ #include "chrome/browser/ui/views/tabs/tab_container.h"
+ 
++#include "chrome/browser/browser_process.h"
++#include "chrome/browser/ui/views/tabs/tab_width_constraints.h"
++#include "components/prefs/pref_service.h"
++
+ #include <algorithm>
+ #include <memory>
+ 
+@@ -101,6 +105,19 @@
+   AnimationEnded(animation);
+ }
+ 
++namespace {
++
++// Gloop: reads Settings' "Tabs show" choice ("icons" or "names").
++void GloopReadTabStyle() {
++  const PrefService::Preference* pref =
++      g_browser_process->local_state()->FindPreference("gloop.tab_style");
++  TabWidthConstraints::SetGloopTabsShowNames(
++      pref && pref->GetValue()->is_string() &&
++      pref->GetValue()->GetString() == "names");
++}
++
++}  // namespace
++
+ TabContainer::TabContainer(
+     TabContainerController& controller,
+     TabHoverCardController* hover_card_controller,
+@@ -123,6 +140,22 @@
+   bounds_animator_.AddObserver(this);
+ 
+   overall_bounds_view_->SetVisible(false);
++
++  // Gloop: Settings can switch tabs between icon bubbles and named tabs; the
++  // tabs slide to their new widths.
++  if (g_browser_process && g_browser_process->local_state()) {
++    GloopReadTabStyle();
++    gloop_prefs_.Init(g_browser_process->local_state());
++    gloop_prefs_.Add("gloop.tab_style",
++                     base::BindRepeating(
++                         [](TabContainer* container) {
++                           GloopReadTabStyle();
++                           container->InvalidateIdealBounds();
++                           container->AnimateToIdealBounds();
++                           container->SchedulePaint();
++                         },
++                         base::Unretained(this)));
++  }
+ }
+ 
+ TabContainer::~TabContainer() {
+@@ -271,11 +304,12 @@
    layout_helper_->SetActiveTab(prev_active_index, new_active_index);
    MarkZOrderCacheDirty();
  
@@ -373,7 +486,74 @@
      // need to recompute and retarget the animation to these new bounds. Note:
 --- a/chrome/browser/ui/views/tabs/tab.cc
 +++ b/chrome/browser/ui/views/tabs/tab.cc
-@@ -606,7 +606,8 @@
+@@ -249,6 +249,10 @@
+     return tab_->IsHoverAnimationActive();
+   }
+ 
++  float GetGloopBridgeProgress() const override {
++    return tab_->GetGloopBridgeProgress();
++  }
++
+   bool IsGlassFrame() const override {
+     return tab_->controller()->IsGlassFrame();
+   }
+@@ -355,7 +359,8 @@
+                             ? std::make_unique<GlowHoverController>(this)
+                             : nullptr),
+       title_(new TabTitle()),
+-      title_animation_(this) {
++      title_animation_(this),
++      gloop_bridge_animation_(base::Milliseconds(480), 120, this) {
+   CHECK(controller, base::NotFatalUntil::M162);
+ 
+   tab_style_views_ = TabStyleViews::Create(CreateStyleDelegate(this),
+@@ -474,11 +479,19 @@
+ }
+ 
+ void Tab::AnimationEnded(const gfx::Animation* animation) {
++  if (animation == &gloop_bridge_animation_) {
++    SchedulePaint();
++    return;
++  }
+   CHECK_EQ(animation, &title_animation_, base::NotFatalUntil::M162);
+   title_->SetBoundsRect(target_title_bounds_);
+ }
+ 
+ void Tab::AnimationProgressed(const gfx::Animation* animation) {
++  if (animation == &gloop_bridge_animation_) {
++    SchedulePaint();
++    return;
++  }
+   CHECK_EQ(animation, &title_animation_, base::NotFatalUntil::M162);
+   title_->SetBoundsRect(gfx::Tween::RectValueBetween(
+       gfx::Tween::CalculateValue(gfx::Tween::FAST_OUT_SLOW_IN,
+@@ -603,10 +616,34 @@
+   alert_indicator_button_->UpdateAlertIndicatorAnimation();
+   alert_indicator_button_->SetVisible(showing_alert_indicator_);
+ 
++  // Gloop: as in Electron Gloop, the close button is a small white circle
++  // over the bubble's top-right corner and alerts (sound, recording...) are a
++  // round badge on its bottom-right corner. Both are laid over the bubble, so
++  // they take no room from the icon or the name.
++  {
++    const int bubble_right = width() - tab_style()->GetBottomExtensionWidth();
++    const int bubble_top = GetLayoutConstant(LayoutConstant::kTabStripPadding);
++    // Both circles are 18 px, 13 px over the bubble and 5 px past its edge.
++    const int circle_center_x = bubble_right - 13 + 9;
++    const gfx::Size close_size = close_button_->GetPreferredSize();
++    close_button_->SetBoundsRect(
++        gfx::Rect(gfx::Point(circle_center_x - close_size.width() / 2,
++                             bubble_top - 5 + 9 - close_size.height() / 2),
++                  close_size));
++    if (showing_alert_indicator_) {
++      constexpr int kBadgeSize = 22;  // The 18 px badge and its 2 px ring.
++      alert_indicator_button_->SetBoundsRect(
++          gfx::Rect(circle_center_x - kBadgeSize / 2,
++                    bubble_top + 26 + 9 - kBadgeSize / 2, kBadgeSize,
++                    kBadgeSize));
++    }
++  }
++
    // Size the title to fill the remaining width and use all available height.
    bool show_title = ShouldRenderAsNormalTab();
  
@@ -383,7 +563,97 @@
      show_title = false;
    }
  
-@@ -1447,6 +1448,13 @@
+@@ -622,13 +659,9 @@
+           GetLayoutConstant(LayoutConstant::kTabPreTitlePadding);
+       title_left = std::max(title_left, after_favicon);
+     }
+-    int title_right = contents_rect.right();
+-    if (showing_alert_indicator_) {
+-      title_right = alert_indicator_button_->x() - after_title_padding;
+-    } else if (showing_close_button_) {
+-      // Allow the title to overlay the close button's empty border padding.
+-      title_right = close_x - after_title_padding;
+-    }
++    // Gloop: the close button and alert badge are laid over the bubble's
++    // corners, so the name has the whole width.
++    const int title_right = contents_rect.right();
+     const int title_width = std::max(title_right - title_left, 0);
+     // The Label will automatically center the font's cap height within the
+     // provided vertical space.
+@@ -916,6 +949,14 @@
+ }
+ 
+ void Tab::PaintChildren(const views::PaintInfo& info) {
++  // Gloop: the close button and alert badge sit over the bubble's corners, so
++  // children are only clipped to the bubble when the tab is too narrow to show
++  // even its icon (as it finishes closing).
++  if (width() >= tab_style()->GetMinimumInactiveWidth()) {
++    View::PaintChildren(info);
++    return;
++  }
++
+   // Clip children based on the tab's fill path.  This has no effect except when
+   // the tab is too narrow to completely show even one icon, at which point this
+   // serves to clip the favicon.
+@@ -1076,6 +1117,14 @@
+ }
+ 
+ void Tab::ActiveStateChanged() {
++  // Gloop: the bridge drips down into the toolbar when a tab is picked, as in
++  // Electron Gloop (480 ms, ease-out).
++  if (IsActive() && GetWidget() && GetWidget()->IsVisible() &&
++      gfx::Animation::ShouldRenderRichAnimation()) {
++    gloop_bridge_animation_.Start();
++  } else if (gloop_bridge_animation_.is_animating()) {
++    gloop_bridge_animation_.Stop();
++  }
+   UpdateTabIconAttention();
+   UpdateForegroundColors();
+   icon_->SetActiveState(IsActive());
+@@ -1193,6 +1242,14 @@
+   return hover_controller_->GetAnimationValue();
+ }
+ 
++float Tab::GetGloopBridgeProgress() const {
++  if (!gloop_bridge_animation_.is_animating()) {
++    return 1.f;
++  }
++  const double rest = 1.0 - gloop_bridge_animation_.GetCurrentValue();
++  return static_cast<float>(1.0 - rest * rest * rest);
++}
++
+ float Tab::GetHoverOpacity() const {
+   const float range_start =
+       static_cast<float>(tab_style()->GetStandardWidth(/*is_split*/ false));
+@@ -1339,6 +1396,27 @@
+ 
+   is_animating_from_pinned_ &= animating();
+ 
++  // Gloop: the bubble holds the site's icon, and its name when there's room;
++  // alerts and the close button are laid over the bubble's corners (see
++  // Layout()), so they take no room from either. Pinned tabs can't be closed
++  // from the tab, as in Chrome. (Always taken; the test only keeps the
++  // compiler from calling Chrome's layout below unreachable.)
++  if (controller_) {
++    const bool pinned = data().pinned || is_animating_from_pinned_;
++    showing_icon_ = has_favicon;
++    showing_alert_indicator_ = has_alert_icon;
++    showing_close_button_ = !pinned;
++    extra_alert_indicator_padding_ = false;
++    if (!closing_) {
++      constexpr int kMinimumNameRoom = 28;
++      const int name_room =
++          GetContentsBounds().width() - gfx::kFaviconSize -
++          GetLayoutConstant(LayoutConstant::kTabPreTitlePadding);
++      center_icon_ = pinned || name_room < kMinimumNameRoom;
++    }
++    return;
++  }
++
+   if (data().pinned || is_animating_from_pinned_) {
+     // When the tab is pinned, we can show one of the two icons; the alert icon
+     // is given priority over the favicon. The close button is never shown.
+@@ -1447,6 +1525,13 @@
          center_icon_ = true;
        }
      }
@@ -1047,3 +1317,112 @@
    // For the contextual tasks page, apply "origin-swapping" logic in order to
    // display the proper URL in the Omnibox.
    if (IsContextualTasksPage()) {
+--- a/chrome/browser/ui/views/tabs/tab_container.h
++++ b/chrome/browser/ui/views/tabs/tab_container.h
+@@ -37,6 +37,7 @@
+ #include "ui/views/view.h"
+ #include "ui/views/view_model.h"
+ #include "ui/views/view_targeter_delegate.h"
++#include "components/prefs/pref_change_registrar.h"
+ 
+ class TabStrip;
+ class TabHoverCardController;
+@@ -431,6 +432,9 @@
+ 
+   const std::unique_ptr<TabStripLayoutHelper> layout_helper_;
+ 
++  // Gloop: re-lays out the tabs when Settings switches how tabs show.
++  PrefChangeRegistrar gloop_prefs_;
++
+   // MouseWatcher is used when a tab is closed to reset the layout.
+   std::unique_ptr<views::MouseWatcher> mouse_watcher_;
+ 
+--- a/chrome/browser/ui/views/tabs/BUILD.gn
++++ b/chrome/browser/ui/views/tabs/BUILD.gn
+@@ -185,6 +185,7 @@
+     "//chrome/browser/ui/tabs",
+     "//chrome/browser/ui/views/frame",
+     "//chrome/browser/ui/views/tabs/shared",
++    "//components/prefs",
+     "//components/tab_groups",
+     "//ui/base/metadata",
+     "//ui/gfx/animation",
+@@ -202,6 +203,11 @@
+   ]
+ 
+   deps = [
++    # Gloop: TabContainer watches the "Tabs show" setting in local state.
++    "//chrome/common:buildflags",
++    "//components/prefs",
++    "//components/safe_browsing:buildflags",
++    "//media:media_buildflags",
+     ":base",
+     ":tab",
+     ":tab_container",
+--- a/ui/views/controls/menu/menu_host.cc
++++ b/ui/views/controls/menu/menu_host.cc
+@@ -19,6 +19,12 @@
+ #include "ui/aura/window_observer.h"
+ #include "ui/base/ui_base_types.h"
+ #include "ui/compositor/compositor.h"
++#include "ui/compositor/layer.h"
++#include "ui/compositor/layer_animator.h"
++#include "ui/compositor/scoped_layer_animation_settings.h"
++#include "ui/gfx/animation/animation.h"
++#include "ui/gfx/animation/tween.h"
++#include "ui/gfx/geometry/transform.h"
+ #include "ui/events/gestures/gesture_recognizer.h"
+ #include "ui/gfx/geometry/insets.h"
+ #include "ui/gfx/geometry/rect.h"
+@@ -224,6 +230,24 @@
+     return;
+   }
+ 
++  // Gloop: menus pop open, growing from 94% and fading in over 160 ms as in
++  // Electron Gloop. The compositor runs it, so it costs the UI thread nothing.
++  if (ui::Layer* layer = GetLayer();
++      layer && gfx::Animation::ShouldRenderRichAnimation()) {
++    gfx::Transform start;
++    start.Scale(0.94, 0.94);
++    layer->GetAnimator()->StopAnimating();
++    layer->SetOpacity(0.f);
++    layer->SetTransform(start);
++    ui::ScopedLayerAnimationSettings settings(layer->GetAnimator());
++    settings.SetTransitionDuration(base::Milliseconds(160));
++    settings.SetTweenType(gfx::Tween::FAST_OUT_SLOW_IN);
++    settings.SetPreemptionStrategy(
++        ui::LayerAnimator::IMMEDIATELY_ANIMATE_TO_NEW_TARGET);
++    layer->SetOpacity(1.f);
++    layer->SetTransform(gfx::Transform());
++  }
++
+   if (do_capture) {
+     MenuController* menu_controller =
+         submenu_->GetMenuItem()->GetMenuController();
+--- a/chrome/browser/ui/views/frame/browser_desktop_window_tree_host_win.cc
++++ b/chrome/browser/ui/views/frame/browser_desktop_window_tree_host_win.cc
+@@ -6,6 +6,8 @@
+ 
+ #include <windows.h>
+ 
++#include <dwmapi.h>
++
+ #include <memory>
+ #include <utility>
+ 
+@@ -394,6 +396,15 @@
+   }
+ 
+   DesktopWindowTreeHostWin::HandleCreate();
++
++  // Gloop: no 1 px outline around the window (Windows 11 draws one in the
++  // accent or a grey color); Gloop's frame color is the window's edge, as in
++  // Electron Gloop. Earlier Windows versions ignore this.
++  constexpr DWORD kGloopDwmBorderColor = 34;          // DWMWA_BORDER_COLOR
++  constexpr COLORREF kGloopDwmColorNone = 0xFFFFFFFE;  // DWMWA_COLOR_NONE
++  DwmSetWindowAttribute(GetHWND(), kGloopDwmBorderColor, &kGloopDwmColorNone,
++                        sizeof(kGloopDwmColorNone));
++
+   browser_window_property_manager_ =
+       BrowserWindowPropertyManager::CreateBrowserWindowPropertyManager(
+           browser_view_, GetHWND());

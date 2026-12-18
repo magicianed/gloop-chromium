@@ -19,3 +19,5 @@ extra/ungoogled-chromium/disable-fedcm-by-default.patch
 # Chrome's defaults: password manager, address and card autofill, search suggestions,
 # standard preloading. (Background mode stays off through gloop/apply.py.)
 extra/inox-patchset/0006-modify-default-prefs.patch
+# Chrome's address bar: hides https:// and highlights the site's name (Electron Gloop showed the site)
+extra/ungoogled-chromium/disable-formatting-in-omnibox.patch

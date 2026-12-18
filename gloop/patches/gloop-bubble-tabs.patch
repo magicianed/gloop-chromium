@@ -1,18 +1,29 @@
 --- a/chrome/browser/ui/layout_constants.cc
 +++ b/chrome/browser/ui/layout_constants.cc
-@@ -110,7 +110,8 @@
+@@ -110,7 +110,9 @@
      case LayoutConstant::kTabCloseButtonSize:
        return touch_ui ? 24 : (features::IsRoundedIconsEnabled() ? 14 : 16);
      case LayoutConstant::kTabHeight:
 -      return 34 + GetLayoutConstant(LayoutConstant::kTabstripToolbarOverlap);
-+      // Gloop: 40 px tab bubbles.
-+      return 46 + GetLayoutConstant(LayoutConstant::kTabstripToolbarOverlap);
++      // Gloop: 40 px tab bubbles, with 12 px below them for the active tab's
++      // bridge into the toolbar card (as in Electron Gloop).
++      return 52 + GetLayoutConstant(LayoutConstant::kTabstripToolbarOverlap);
      case LayoutConstant::kTabStripHeight:
        return GetLayoutConstant(LayoutConstant::kTabHeight) +
               GetLayoutConstant(LayoutConstant::kTabStripPadding);
 --- a/chrome/browser/ui/tabs/tab_style.cc
 +++ b/chrome/browser/ui/tabs/tab_style.cc
-@@ -95,7 +95,8 @@
+@@ -27,6 +27,9 @@
+ // The standard tab width is 232 DIP, excluding separators and overlap.
+ constexpr int kTabWidth = 232;
+ 
++// Gloop: tabs are 40 px bubbles (Electron Gloop's).
++constexpr int kGloopBubbleHeight = 40;
++
+ }  // namespace
+ 
+ TabStyle::~TabStyle() = default;
+@@ -95,7 +98,8 @@
  }
  
  int TabStyle::GetTopCornerRadius() const {
@@ -22,7 +33,7 @@
  }
  
  int TabStyle::GetBottomCornerRadius() const {
-@@ -272,6 +273,13 @@
+@@ -272,6 +276,13 @@
    SkColor color =
        GetTabBackgroundColor(state, hovered, frame_active, color_provider);
    if (!frame_glass) {
@@ -36,30 +47,160 @@
      return color;
    }
  
-@@ -329,13 +337,18 @@
+@@ -329,13 +340,17 @@
  }
  
  gfx::Insets TabStyle::GetContentsInsets() const {
-+  // Gloop: tabs are 12 px taller (40 px bubbles), so pad 6 px more above and
-+  // below to keep icons centred in the bubble.
-+  constexpr int kGloopExtraVerticalPadding = 6;
++  // Gloop: the bubble is the 40 px at the top of the tab (below the strip's
++  // top padding); the 12 px under it hold the active tab's bridge. Contents sit
++  // in the bubble, 10 px in from its top and bottom so icons are centred.
++  const int bubble_top = GetLayoutConstant(LayoutConstant::kTabStripPadding);
++  const int top = bubble_top + (kGloopBubbleHeight - 20) / 2;
++  const int bottom = GetStandardHeight() - (top + 20);
    return gfx::Insets::TLBR(
-       GetLayoutConstant(LayoutConstant::kTabVerticalPadding) +
+-      GetLayoutConstant(LayoutConstant::kTabVerticalPadding) +
 -          GetLayoutConstant(LayoutConstant::kTabStripPadding),
-+          GetLayoutConstant(LayoutConstant::kTabStripPadding) +
-+          kGloopExtraVerticalPadding,
++      top,
        GetBottomExtensionWidth() +
            GetLayoutConstant(LayoutConstant::kTabHorizontalPadding),
-       GetLayoutConstant(LayoutConstant::kTabVerticalPadding) +
+-      GetLayoutConstant(LayoutConstant::kTabVerticalPadding) +
 -          GetLayoutConstant(LayoutConstant::kTabStripPadding),
-+          GetLayoutConstant(LayoutConstant::kTabStripPadding) +
-+          kGloopExtraVerticalPadding,
++      bottom,
        GetBottomExtensionWidth() +
            GetLayoutConstant(LayoutConstant::kTabHorizontalPadding));
  }
 --- a/chrome/browser/ui/views/tabs/common/horizontal_tab_style_views.cc
 +++ b/chrome/browser/ui/views/tabs/common/horizontal_tab_style_views.cc
-@@ -544,8 +544,9 @@
+@@ -39,6 +39,13 @@
+ #include "ui/views/controls/separator.h"
+ #include "ui/views/widget/widget.h"
+ 
++namespace {
++
++// Gloop: tabs are 40 px bubbles (Electron Gloop's).
++constexpr int kGloopBubbleHeight = 40;
++
++}  // namespace
++
+ HorizontalTabStyleViews::HorizontalTabStyleViews(
+     std::unique_ptr<TabStyleViewDelegate> delegate)
+     : delegate_(std::move(delegate)) {
+@@ -98,10 +105,10 @@
+     float tab_height = GetLayoutConstant(LayoutConstant::kTabHeight) * scale;
+ 
+     // The hit test extends the full height to make it easier to select tabs.
++    // Gloop: the bubble itself is 40 px tall; the space under it holds the
++    // active tab's bridge into the toolbar card.
+     if (path_type != TabStyle::PathType::kHitTest) {
+-      tab_height -= GetLayoutConstant(LayoutConstant::kTabStripPadding) * scale;
+-      tab_height -=
+-          GetLayoutConstant(LayoutConstant::kTabstripToolbarOverlap) * scale;
++      tab_height = kGloopBubbleHeight * scale;
+     }
+ 
+     // Don't round the bottom corners to avoid creating dead space between tabs.
+@@ -188,6 +195,19 @@
+     return path.detach();
+   }
+ 
++  // Gloop: the active tab is its bubble joined to the toolbar card by a
++  // gooey bridge that drips down from the bubble when the tab is picked.
++  if (!delegate_->IsSplit()) {
++    SkPath gloop_path = GetGloopActivePath(aligned_bounds, scale);
++    gfx::PointF gloop_origin(delegate_->GetView()->origin());
++    gloop_origin.Scale(scale);
++    gloop_path.offset(-gloop_origin.x(), -gloop_origin.y());
++    if (flags.render_units == TabStyle::RenderUnits::kDips && scale != 1.0f) {
++      gloop_path.transform(SkMatrix::Scale(1.0f / scale, 1.0f / scale));
++    }
++    return gloop_path;
++  }
++
+   // Compute `extension` as the width outside the separators.  This is a fixed
+   // value equal to the normal corner radius.
+   const float extension = extension_corner_radius;
+@@ -349,6 +369,80 @@
+   return path.detach();
+ }
+ 
++SkPath HorizontalTabStyleViews::GetGloopActivePath(
++    const gfx::RectF& aligned_bounds,
++    float scale) const {
++  const float ext = tab_style()->GetBottomCornerRadius() * scale;
++  const float bub_left = aligned_bounds.x() + ext;
++  const float bub_right = aligned_bounds.right() - ext;
++  const float bub_top =
++      aligned_bounds.y() +
++      GetLayoutConstant(LayoutConstant::kTabStripPadding) * scale;
++  const float bub_bottom = bub_top + kGloopBubbleHeight * scale;
++  const float bottom = aligned_bounds.bottom();
++  const float card_top =
++      bottom -
++      GetLayoutConstant(LayoutConstant::kTabstripToolbarOverlap) * scale;
++  const float width = std::max(bub_right - bub_left, 0.f);
++  const float r = std::min(20.f * scale, width / 2);
++  const float g = std::max(card_top - bub_bottom, 0.f);
++  const float k = std::max(0.5f, r / (20.f * scale)) * scale;
++  const float fl = std::min(16.f * k, ext);
++  const float cx = bub_left + r;
++  const float cy = bub_bottom - r;
++  const float mid = (bub_left + bub_right) / 2;
++
++  // Electron Gloop's bubbleBridge(): the end shape (p1) and the drip it grows
++  // from (p0), mixed by how far the tab's pick animation has run.
++  const float t = std::clamp(delegate_->GetGloopBridgeProgress(), 0.f, 1.f);
++  const SkPoint p1[7] = {{cx - 0.7071f * r, cy + 0.7071f * r},
++                         {cx - 0.591f * r, cy + 0.8235f * r},
++                         {cx - 0.5265f * r, cy + 1.0095f * r},
++                         {cx - 0.66f * r, cy + r + 0.3075f * g},
++                         {cx - 0.7935f * r, cy + r + 0.6f * g},
++                         {cx - 1.125f * r, cy + r + 0.875f * g},
++                         {cx - r - fl, cy + r + g}};
++  const SkPoint p0[7] = {{cx - 0.7071f * r, cy + 0.7071f * r},
++                         {cx - 0.6f * r, cy + 0.85f * r},
++                         {mid - 6 * k, cy + r + 0.46f * g},
++                         {mid, cy + r + 0.5f * g},
++                         {mid - 4 * k, cy + r + 0.54f * g},
++                         {mid - 6 * k, cy + r + 0.92f * g},
++                         {mid - 12 * k, cy + r + g}};
++  SkPoint l[7];
++  SkPoint m[7];
++  for (int i = 0; i < 7; ++i) {
++    l[i] = SkPoint::Make(p0[i].x() + (p1[i].x() - p0[i].x()) * t,
++                         p0[i].y() + (p1[i].y() - p0[i].y()) * t);
++    m[i] = SkPoint::Make(2 * mid - l[i].x(), l[i].y());
++  }
++  enum { kA, kA1, kA2, kP, kB1, kB2, kB };
++
++  SkPathBuilder path;
++  path.incReserve(24);
++  // The bubble.
++  path.addRRect(SkRRect::MakeRectXY(
++      SkRect::MakeLTRB(bub_left, bub_top, bub_right, bub_bottom), r, r));
++  if (g > 0 && r > 0) {
++    // The bridge: up the left neck onto the bubble, over its top, down the
++    // right neck and back along the toolbar card.
++    path.moveTo(l[kB].x(), bottom);
++    path.lineTo(l[kB]);
++    path.cubicTo(l[kB2], l[kB1], l[kP]);
++    path.cubicTo(l[kA2], l[kA1], l[kA]);
++    path.arcTo(SkVector(r, r), 0, SkPathBuilder::kSmall_ArcSize,
++               SkPathDirection::kCW, SkPoint::Make(cx, cy - r));
++    path.lineTo(2 * mid - cx, cy - r);
++    path.arcTo(SkVector(r, r), 0, SkPathBuilder::kSmall_ArcSize,
++               SkPathDirection::kCW, m[kA]);
++    path.cubicTo(m[kA1], m[kA2], m[kP]);
++    path.cubicTo(m[kB1], m[kB2], m[kB]);
++    path.lineTo(m[kB].x(), bottom);
++    path.close();
++  }
++  return path.detach();
++}
++
+ std::optional<SkPath> HorizontalTabStyleViews::GetChildClipPath(
+     float paint_recording_scale) const {
+   // Clip children based on the tab's fill path. This has no effect except when
+@@ -544,8 +638,9 @@
  
    const auto has_visible_background =
        [](const TabStyleViewDelegate* const delegate) {
@@ -71,7 +212,7 @@
                 (delegate->IsPinned() &&
                  tabs::IsNewHorizontalPinnedTabStylingEnabled());
        };
-@@ -693,6 +694,11 @@
+@@ -693,6 +788,11 @@
      return true;
    }
  
@@ -83,7 +224,7 @@
    // In the active and selected cases, always paint the tab background. The fill
    // image may be transparent.
    if (selection_state == TabStyle::TabSelectionState::kActive ||
-@@ -902,12 +908,10 @@
+@@ -902,12 +1002,10 @@
    // Get the width of the top of the tab by subtracting the width of the outer
    // corners.
    const int ideal_radius = tab_style()->GetTopCornerRadius();
@@ -100,3 +241,310 @@
  }
  
  gfx::RectF HorizontalTabStyleViews::ScaleAndAlignBounds(
+--- a/chrome/browser/ui/views/tabs/common/horizontal_tab_style_views.h
++++ b/chrome/browser/ui/views/tabs/common/horizontal_tab_style_views.h
+@@ -72,6 +72,11 @@
+   // Given a tab of width `width`, returns the radius to use for the corners.
+   float GetTopCornerRadiusForWidth(int width) const;
+ 
++  // Gloop: the active tab's bubble and its bridge into the toolbar card, in
++  // the same pixel space as `aligned_bounds`.
++  SkPath GetGloopActivePath(const gfx::RectF& aligned_bounds,
++                            float scale) const;
++
+   // Returns a single separator's opacity based on whether it is the
+   // logically `leading` separator. `for_layout` has the same meaning as in
+   // GetSeparatorOpacities().
+--- a/chrome/browser/ui/views/tabs/tab_style_views.h
++++ b/chrome/browser/ui/views/tabs/tab_style_views.h
+@@ -73,6 +73,8 @@
+   virtual float GetHoverAnimationValue() const = 0;
+   virtual float GetHoverOpacity() const = 0;
+   virtual bool IsHoverAnimationActive() const = 0;
++  // Gloop: how far the active tab's bridge into the toolbar has grown, 0-1.
++  virtual float GetGloopBridgeProgress() const { return 1.f; }
+   virtual BrowserFrameView* GetBrowserFrameView() const = 0;
+   virtual BrowserWindowInterface* GetBrowserWindowInterface() const = 0;
+   virtual bool IsGlassFrame() const = 0;
+--- a/chrome/browser/ui/views/tabs/tab.h
++++ b/chrome/browser/ui/views/tabs/tab.h
+@@ -193,6 +193,10 @@
+   bool IsHoverAnimationActive() const;
+   bool IsHovering() const;
+ 
++  // Gloop: how far the bridge between this (active) tab's bubble and the
++  // toolbar card has grown, 0 to 1 (eased).
++  float GetGloopBridgeProgress() const;
++
+   // Returns the z-value of the tab, which should be used to paint them in
+   // ascending order. Return values are in the range (0,
+   // TabStyle::GetMaximumZValue()).
+@@ -323,6 +327,8 @@
+   gfx::Rect start_title_bounds_;
+   gfx::Rect target_title_bounds_;
+   gfx::LinearAnimation title_animation_;
++  // Gloop: grows the bridge into the toolbar when the tab is picked.
++  gfx::LinearAnimation gloop_bridge_animation_;
+ 
+   // For narrow tabs, we show the alert icon or, if there is no alert icon, the
+   // favicon even if it won't completely fit. In this case, we need to center
+--- a/chrome/browser/ui/views/tabs/tab/tab_close_button.cc
++++ b/chrome/browser/ui/views/tabs/tab/tab_close_button.cc
+@@ -22,6 +22,12 @@
+ #include "ui/gfx/image/image_skia_operations.h"
+ #include "ui/views/accessibility/view_accessibility.h"
+ #include "ui/views/animation/ink_drop.h"
++#include "ui/views/border.h"
++#include "ui/views/view_utils.h"
++#include "cc/paint/paint_flags.h"
++#include "ui/gfx/geometry/point_f.h"
++#include "ui/gfx/geometry/rect_f.h"
++#include "ui/gfx/scoped_canvas.h"
+ #include "ui/views/controls/focus_ring.h"
+ #include "ui/views/controls/highlight_path_generator.h"
+ #include "ui/views/property_effects.h"
+@@ -33,12 +39,13 @@
+ #endif
+ 
+ namespace {
++// Gloop: Electron Gloop's close button is an 18 px circle. The button is
++// larger so its shadow has room; the border keeps clicks to the circle.
++constexpr int kGloopCloseCircle = 18;
++constexpr int kGloopCloseMargin = 5;
++
+ gfx::Size GetButtonSize() {
+-  // The close button is larger than the icon inside to provide a larger hit
+-  // target.
+-  constexpr int kButtonPadding = 12;
+-  const int icon_size = GetLayoutConstant(LayoutConstant::kTabCloseButtonSize);
+-  const int button_size = icon_size + kButtonPadding;
++  const int button_size = kGloopCloseCircle + 2 * kGloopCloseMargin;
+   return gfx::Size(button_size, button_size);
+ }
+ 
+@@ -57,7 +64,9 @@
+   // inkdrop state.
+   SetHasInkDropActionOnClick(true);
+ 
+-  views::InkDrop::Get(this)->SetMode(views::InkDropHost::InkDropMode::ON);
++  // Gloop: the circle itself shows hover and press (OnPaintBackground()).
++  views::InkDrop::Get(this)->SetMode(views::InkDropHost::InkDropMode::OFF);
++  SetBorder(views::CreateEmptyBorder(gfx::Insets(kGloopCloseMargin)));
+   views::InkDrop::Get(this)->SetHighlightOpacity(0.16f);
+   views::InkDrop::Get(this)->SetVisibleOpacity(0.14f);
+ 
+@@ -205,23 +214,70 @@
+   *mask = SkPath::Rect(gfx::RectToSkRect(GetMirroredRect(GetContentsBounds())));
+   return true;
+ }
++void TabCloseButton::OnPaintBackground(gfx::Canvas* canvas) {
++  // Gloop: a white circle with a soft shadow and a small navy X (Electron
++  // Gloop's .tclose), which pops in (scale .6 to 1, fading in) as the tab is
++  // hovered, darkens a touch under the mouse and dips when pressed.
++  float shown = 1.f;
++  if (const Tab* tab = views::AsViewClass<Tab>(parent())) {
++    shown = static_cast<float>(tab->GetHoverAnimationValue());
++    if (tab->IsHovering() && !tab->IsHoverAnimationActive()) {
++      shown = 1.f;
++    }
++  }
++  if (HasFocus()) {
++    shown = 1.f;
++  }
++  if (shown <= 0.f) {
++    return;
++  }
++  float scale = 0.6f + 0.4f * shown;
++  if (GetState() == STATE_PRESSED) {
++    scale *= 0.9f;
++  }
++
++  gfx::ScopedCanvas scoped_canvas(canvas);
++  const gfx::PointF center = gfx::RectF(GetLocalBounds()).CenterPoint();
++  canvas->sk_canvas()->translate(center.x(), center.y());
++  canvas->sk_canvas()->scale(scale, scale);
++  if (shown < 1.f) {
++    canvas->SaveLayerAlpha(static_cast<uint8_t>(shown * 255));
++  }
++
++  const float radius = kGloopCloseCircle / 2.f;
++  cc::PaintFlags flags;
++  flags.setAntiAlias(true);
++  // Shadow: 0 2px 6px rgba(42, 46, 102, .25), as soft rings.
++  for (int i = 0; i < 4; ++i) {
++    flags.setColor(SkColorSetARGB(0x10, 0x2A, 0x2E, 0x66));
++    canvas->DrawCircle(gfx::PointF(0, 2), radius + 3.5f - i, flags);
++  }
++  flags.setColor(IsMouseHovered() ? SkColorSetRGB(0xEE, 0xF0, 0xFF)
++                                  : SK_ColorWHITE);
++  canvas->DrawCircle(gfx::PointF(), radius, flags);
++
++  cc::PaintFlags x_flags;
++  x_flags.setAntiAlias(true);
++  x_flags.setStyle(cc::PaintFlags::kStroke_Style);
++  x_flags.setStrokeWidth(1.6f);
++  x_flags.setStrokeCap(cc::PaintFlags::kRound_Cap);
++  x_flags.setColor(SkColorSetRGB(0x2A, 0x2E, 0x66));
++  constexpr float kArm = 2.75f;
++  canvas->DrawLine(gfx::PointF(-kArm, -kArm), gfx::PointF(kArm, kArm),
++                   x_flags);
++  canvas->DrawLine(gfx::PointF(kArm, -kArm), gfx::PointF(-kArm, kArm),
++                   x_flags);
++  if (shown < 1.f) {
++    canvas->Restore();
++  }
++}
++
+ void TabCloseButton::UpdateIcon() {
+-  const auto& icon = features::IsRoundedIconsEnabled()
+-                         ? kCloseWeight500CustomIcon
+-                         : kCloseTabChromeRefreshOldIcon;
+-
+-  SetImageModel(views::Button::STATE_NORMAL,
+-                ui::ImageModel::FromVectorIcon(
+-                    icon, colors_.foreground_color,
+-                    GetLayoutConstant(LayoutConstant::kTabCloseButtonSize)));
+-  SetImageModel(views::Button::STATE_HOVERED,
+-                ui::ImageModel::FromVectorIcon(
+-                    icon, colors_.foreground_color,
+-                    GetLayoutConstant(LayoutConstant::kTabCloseButtonSize)));
+-  SetImageModel(views::Button::STATE_PRESSED,
+-                ui::ImageModel::FromVectorIcon(
+-                    icon, colors_.foreground_color,
+-                    GetLayoutConstant(LayoutConstant::kTabCloseButtonSize)));
++  // Gloop: the X is drawn with its circle in OnPaintBackground().
++  SetImageModel(views::Button::STATE_NORMAL, ui::ImageModel());
++  SetImageModel(views::Button::STATE_HOVERED, ui::ImageModel());
++  SetImageModel(views::Button::STATE_PRESSED, ui::ImageModel());
++  SchedulePaint();
+ }
+ 
+ BEGIN_METADATA(TabCloseButton)
+--- a/chrome/browser/ui/views/tabs/tab/tab_close_button.h
++++ b/chrome/browser/ui/views/tabs/tab/tab_close_button.h
+@@ -46,6 +46,7 @@
+   void OnMouseReleased(const ui::MouseEvent& event) override;
+   void OnMouseMoved(const ui::MouseEvent& event) override;
+   void OnGestureEvent(ui::GestureEvent* event) override;
++  void OnPaintBackground(gfx::Canvas* canvas) override;
+   void AddLayerToRegion(ui::Layer* new_layer,
+                         views::LayerRegion region) override;
+   void RemoveLayerFromRegions(ui::Layer* old_layer) override;
+--- a/chrome/browser/ui/views/tabs/tab/alert_indicator_button.cc
++++ b/chrome/browser/ui/views/tabs/tab/alert_indicator_button.cc
+@@ -26,6 +26,13 @@
+ #include "ui/compositor/layer.h"
+ #include "ui/gfx/animation/multi_animation.h"
+ #include "ui/gfx/canvas.h"
++#include "cc/paint/paint_flags.h"
++#include "ui/color/color_id.h"
++#include "ui/color/color_provider.h"
++#include "ui/gfx/color_utils.h"
++#include "ui/gfx/geometry/point_f.h"
++#include "ui/gfx/geometry/rect_f.h"
++#include "ui/base/models/image_model.h"
+ #include "ui/gfx/geometry/size.h"
+ #include "ui/gfx/paint_vector_icon.h"
+ #include "ui/lottie/animation.h"
+@@ -93,19 +100,6 @@
+   return (event.flags() & (ui::EF_SHIFT_DOWN | ui::EF_CONTROL_DOWN)) != 0;
+ }
+ 
+-ui::ImageModel GetTabAlertIndicatorImageForPressedState(
+-    tabs::TabAlert alert_state,
+-    ui::ColorId button_color) {
+-  tabs::TabAlert pressed_alert_state = alert_state;
+-  if (alert_state == tabs::TabAlert::kAudioPlaying) {
+-    alert_state = tabs::TabAlert::kAudioMuting;
+-  } else if (alert_state == tabs::TabAlert::kAudioMuting) {
+-    alert_state = tabs::TabAlert::kAudioPlaying;
+-  }
+-
+-  return tabs::GetAlertImageModel(pressed_alert_state, button_color);
+-}
+-
+ }  // namespace
+ 
+ class AlertIndicatorButton::FadeAnimationDelegate
+@@ -145,6 +139,10 @@
+       l10n_util::GetStringUTF16(IDS_ACCNAME_MUTE_TAB));
+ 
+   SetProperty(views::kElementIdentifierKey, kTabAlertIndicatorButtonElementId);
++
++  // Gloop: a small white icon centred on a round badge (PaintButtonContents()).
++  SetImageHorizontalAlignment(views::ImageButton::ALIGN_CENTER);
++  SetImageVerticalAlignment(views::ImageButton::ALIGN_MIDDLE);
+ }
+ 
+ AlertIndicatorButton::~AlertIndicatorButton() = default;
+@@ -435,6 +433,35 @@
+   if (opaqueness < 1.0) {
+     canvas->SaveLayerAlpha(opaqueness * SK_AlphaOPAQUE);
+   }
++  // Gloop: Electron Gloop's tab badge, an 18 px circle ringed in the window's
++  // color: navy, periwinkle when muted, red while recording or sharing.
++  if (alert_state_.has_value() && GetColorProvider()) {
++    SkColor badge = SkColorSetRGB(0x2A, 0x2E, 0x66);
++    switch (alert_state_.value()) {
++      case tabs::TabAlert::kAudioMuting:
++        badge = SkColorSetRGB(0x6E, 0x77, 0xE6);
++        break;
++      case tabs::TabAlert::kMediaRecording:
++      case tabs::TabAlert::kAudioRecording:
++      case tabs::TabAlert::kVideoRecording:
++      case tabs::TabAlert::kTabCapturing:
++      case tabs::TabAlert::kDesktopCapturing:
++        badge = SkColorSetRGB(0xE0, 0x46, 0x5B);
++        break;
++      default:
++        break;
++    }
++    const gfx::PointF center = gfx::RectF(GetLocalBounds()).CenterPoint();
++    cc::PaintFlags flags;
++    flags.setAntiAlias(true);
++    flags.setColor(GetColorProvider()->GetColor(ui::kColorFrameActive));
++    canvas->DrawCircle(center, 11.f, flags);
++    flags.setColor(badge);
++    if (GetState() == STATE_HOVERED || GetState() == STATE_PRESSED) {
++      flags.setColor(color_utils::AlphaBlend(SK_ColorWHITE, badge, 0.14f));
++    }
++    canvas->DrawCircle(center, 9.f, flags);
++  }
+   ImageButton::PaintButtonContents(canvas);
+   if (opaqueness < 1.0) {
+     canvas->Restore();
+@@ -519,12 +546,17 @@
+           ? tabs::GetAlertIndicatorColor(state, delegate_->IsApparentlyActive(),
+                                          GetWidget()->ShouldPaintAsActive())
+           : gfx::kPlaceholderColor;
+-  const ui::ImageModel indicator_image = tabs::GetAlertImageModel(state, color);
++  ui::ImageModel indicator_image = tabs::GetAlertImageModel(state, color);
++  // Gloop: an 11 px white icon on the badge.
++  if (indicator_image.IsVectorIcon() &&
++      indicator_image.GetVectorIcon().vector_icon()) {
++    indicator_image = ui::ImageModel::FromVectorIcon(
++        *indicator_image.GetVectorIcon().vector_icon(), SK_ColorWHITE, 11);
++  }
+ 
+   SetImageModel(views::Button::STATE_NORMAL, indicator_image);
+   SetImageModel(views::Button::STATE_DISABLED, indicator_image);
+-  SetImageModel(views::Button::STATE_PRESSED,
+-                GetTabAlertIndicatorImageForPressedState(state, color));
++  SetImageModel(views::Button::STATE_PRESSED, indicator_image);
+ }
+ 
+ BEGIN_METADATA(AlertIndicatorButton)
+--- a/chrome/browser/ui/views/tabs/tab_width_constraints.h
++++ b/chrome/browser/ui/views/tabs/tab_width_constraints.h
+@@ -14,6 +14,11 @@
+   TabWidthConstraints(const TabLayoutState& state,
+                       const TabSizeInfo& size_info);
+ 
++  // Gloop: Settings' "Tabs show" choice: true when every tab shows its name,
++  // false when tabs you're not on are icon bubbles. Kept up to date by
++  // TabContainer, which watches the setting.
++  static void SetGloopTabsShowNames(bool show_names);
++
+   // The smallest width this tab should ever have.
+   float GetMinimumWidth() const;
+ 

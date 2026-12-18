@@ -1,0 +1,42 @@
+--- a/chrome/browser/extensions/api/settings_private/prefs_util.cc
++++ b/chrome/browser/extensions/api/settings_private/prefs_util.cc
+@@ -1426,6 +1426,27 @@
+   (*s_allowlist)[glic::prefs::kGlicHotkeyGlobalScopeEnabled] =
+       settings_api::PrefType::kBoolean;
+ 
++  // Gloop: Gloop's own Settings page changes these too: light or dark, the
++  // window color, full URLs in the address bar, how tabs show, and what sites
++  // may do (the defaults and each site's exceptions).
++  (*s_allowlist)[::prefs::kBrowserColorScheme] =
++      settings_api::PrefType::kNumber;
++  (*s_allowlist)[::prefs::kUserColor] = settings_api::PrefType::kNumber;
++  (*s_allowlist)[::omnibox::kPreventUrlElisionsInOmnibox] =
++      settings_api::PrefType::kBoolean;
++  (*s_allowlist)["gloop.tab_style"] = settings_api::PrefType::kString;
++  for (const char* type :
++       {"geolocation", "notifications", "media_stream_camera",
++        "media_stream_mic", "clipboard", "automatic_downloads", "midi_sysex",
++        "window_placement", "popups", "sound", "javascript", "images",
++        "local_fonts", "idle_detection", "sensors", "usb_guard",
++        "serial_guard", "hid_guard", "file_system_write_guard"}) {
++    (*s_allowlist)[std::string("profile.default_content_setting_values.") +
++                   type] = settings_api::PrefType::kNumber;
++    (*s_allowlist)[std::string("profile.content_settings.exceptions.") +
++                   type] = settings_api::PrefType::kDictionary;
++  }
++
+   // Dictation / Voice typing prefs
+   (*s_allowlist)[prefs::kVoiceTypingHotkey] = settings_api::PrefType::kString;
+ 
+--- a/chrome/browser/ui/browser_ui_prefs.cc
++++ b/chrome/browser/ui/browser_ui_prefs.cc
+@@ -33,6 +33,9 @@
+ #endif
+ 
+ void RegisterBrowserPrefs(PrefRegistrySimple* registry) {
++  // Gloop: how tabs show: "icons" (tabs you're not on are round bubbles with
++  // just their icon) or "names" (every tab shows its name).
++  registry->RegisterStringPref("gloop.tab_style", "icons");
+   registry->RegisterBooleanPref(prefs::kAllowFileSelectionDialogs, true);
+ 
+ #if !BUILDFLAG(IS_ANDROID)
