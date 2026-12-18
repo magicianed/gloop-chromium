@@ -189,6 +189,11 @@ EDITS = (
     ('chrome/browser/ui/tabs/tab_strip_prefs.cc',
      re.compile(r'registry->RegisterBooleanPref\(prefs::kTabSearchPinnedToTabstrip, true\);'),
      'registry->RegisterBooleanPref(prefs::kTabSearchPinnedToTabstrip, false);'),
+    # No Google segmentation platform (on-device ML that ranks Chrome promos and modules). Gloop
+    # shows none of them, and its sample compaction loops hundreds of times a second for minutes.
+    ('components/segmentation_platform/public/features.cc',
+     re.compile(r'BASE_FEATURE\(kSegmentationPlatformFeature,\s*"SegmentationPlatform",\s*base::FEATURE_ENABLED_BY_DEFAULT\);'),
+     'BASE_FEATURE(kSegmentationPlatformFeature,\n             "SegmentationPlatform",\n             base::FEATURE_DISABLED_BY_DEFAULT);'),
     # No Chrome footer bar ("Gloop" link + Customize button) under Gloop's home page.
     ('components/search/ntp_features.cc',
      re.compile(r'BASE_FEATURE\(kNtpFooter, base::FEATURE_ENABLED_BY_DEFAULT\);'),
