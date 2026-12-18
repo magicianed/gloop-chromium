@@ -1,0 +1,29 @@
+--- a/chrome/browser/ui/views/extensions/extension_popup.cc
++++ b/chrome/browser/ui/views/extensions/extension_popup.cc
+@@ -270,7 +270,9 @@
+       deferred_close_weak_ptr_factory_(this) {
+   g_last_popup_for_testing = this;
+   SetButtons(static_cast<int>(ui::mojom::DialogButton::kNone));
+-  set_use_round_corners(false);
++  // Gloop: extension popups (the ad blocker's included) are rounded like every other Gloop popup;
++  // AddedToWidget() clips the page to the same corners.
++  set_use_round_corners(true);
+ 
+   set_margins(gfx::Insets());
+   SetLayoutManager(std::make_unique<views::FillLayout>());
+--- a/chrome/browser/ui/views/bookmarks/bookmark_bubble_view.cc
++++ b/chrome/browser/ui/views/bookmarks/bookmark_bubble_view.cc
+@@ -124,7 +124,12 @@
+           : url_favicon.AsImageSkia();
+   const bool is_dark =
+       color_utils::IsDark(color_provider.GetColor(ui::kColorBubbleBackground));
+-  const SkColor background_color = is_dark ? SK_ColorBLACK : SK_ColorWHITE;
++  // Gloop: the tile is a soft step off the bubble's own color, not a black or white hole.
++  const SkColor bubble_color =
++      color_provider.GetColor(ui::kColorBubbleBackground);
++  const SkColor background_color = color_utils::AlphaBlend(
++      is_dark ? SK_ColorWHITE : SkColorSetRGB(0x6E, 0x77, 0xE6), bubble_color,
++      is_dark ? 0.07f : 0.06f);
+   const bool themify_favicon =
+       web_contents->GetURL().SchemeIs(content::kChromeUIScheme);
+   if (themify_favicon) {
