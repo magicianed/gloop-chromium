@@ -486,7 +486,7 @@
      // need to recompute and retarget the animation to these new bounds. Note:
 --- a/chrome/browser/ui/views/tabs/tab.cc
 +++ b/chrome/browser/ui/views/tabs/tab.cc
-@@ -249,6 +249,10 @@
+@@ -249,6 +249,14 @@
      return tab_->IsHoverAnimationActive();
    }
  
@@ -494,10 +494,14 @@
 +    return tab_->GetGloopBridgeProgress();
 +  }
 +
++  float GetGloopLoadingSeconds() const override {
++    return tab_->GetGloopLoadingSeconds();
++  }
++
    bool IsGlassFrame() const override {
      return tab_->controller()->IsGlassFrame();
    }
-@@ -355,7 +359,8 @@
+@@ -355,7 +363,8 @@
                              ? std::make_unique<GlowHoverController>(this)
                              : nullptr),
        title_(new TabTitle()),
@@ -507,7 +511,7 @@
    CHECK(controller, base::NotFatalUntil::M162);
  
    tab_style_views_ = TabStyleViews::Create(CreateStyleDelegate(this),
-@@ -474,11 +479,19 @@
+@@ -474,11 +483,19 @@
  }
  
  void Tab::AnimationEnded(const gfx::Animation* animation) {
@@ -527,7 +531,7 @@
    CHECK_EQ(animation, &title_animation_, base::NotFatalUntil::M162);
    title_->SetBoundsRect(gfx::Tween::RectValueBetween(
        gfx::Tween::CalculateValue(gfx::Tween::FAST_OUT_SLOW_IN,
-@@ -603,10 +616,34 @@
+@@ -603,10 +620,34 @@
    alert_indicator_button_->UpdateAlertIndicatorAnimation();
    alert_indicator_button_->SetVisible(showing_alert_indicator_);
  
@@ -563,7 +567,7 @@
      show_title = false;
    }
  
-@@ -622,13 +659,9 @@
+@@ -622,13 +663,9 @@
            GetLayoutConstant(LayoutConstant::kTabPreTitlePadding);
        title_left = std::max(title_left, after_favicon);
      }
@@ -580,7 +584,7 @@
      const int title_width = std::max(title_right - title_left, 0);
      // The Label will automatically center the font's cap height within the
      // provided vertical space.
-@@ -916,6 +949,14 @@
+@@ -916,6 +953,14 @@
  }
  
  void Tab::PaintChildren(const views::PaintInfo& info) {
@@ -595,7 +599,7 @@
    // Clip children based on the tab's fill path.  This has no effect except when
    // the tab is too narrow to completely show even one icon, at which point this
    // serves to clip the favicon.
-@@ -1076,6 +1117,14 @@
+@@ -1076,6 +1121,14 @@
  }
  
  void Tab::ActiveStateChanged() {
@@ -610,10 +614,30 @@
    UpdateTabIconAttention();
    UpdateForegroundColors();
    icon_->SetActiveState(IsActive());
-@@ -1193,6 +1242,14 @@
+@@ -1128,6 +1181,15 @@
+ void Tab::StepLoadingAnimation(const base::TimeDelta& elapsed_time) {
+   icon_->StepLoadingAnimation(elapsed_time);
+ 
++  // Gloop: a dash runs around the bubble while the page loads (Electron
++  // Gloop's loading ring); repaint only while it shows or just stopped.
++  const bool loading = icon_->GetShowingLoadingAnimation();
++  if (loading || gloop_loading_) {
++    gloop_loading_ = loading;
++    gloop_loading_elapsed_ = elapsed_time;
++    SchedulePaint();
++  }
++
+   // Update the layering if necessary.
+   //
+   // TODO(brettw) this design should be changed to be a push state when the tab
+@@ -1193,6 +1255,18 @@
    return hover_controller_->GetAnimationValue();
  }
  
++float Tab::GetGloopLoadingSeconds() const {
++  return gloop_loading_ ? gloop_loading_elapsed_.InSecondsF() : -1.f;
++}
++
 +float Tab::GetGloopBridgeProgress() const {
 +  if (!gloop_bridge_animation_.is_animating()) {
 +    return 1.f;
@@ -625,7 +649,7 @@
  float Tab::GetHoverOpacity() const {
    const float range_start =
        static_cast<float>(tab_style()->GetStandardWidth(/*is_split*/ false));
-@@ -1339,6 +1396,27 @@
+@@ -1339,6 +1413,27 @@
  
    is_animating_from_pinned_ &= animating();
  
@@ -653,7 +677,7 @@
    if (data().pinned || is_animating_from_pinned_) {
      // When the tab is pinned, we can show one of the two icons; the alert icon
      // is given priority over the favicon. The close button is never shown.
-@@ -1447,6 +1525,13 @@
+@@ -1447,6 +1542,13 @@
          center_icon_ = true;
        }
      }

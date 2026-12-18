@@ -71,7 +71,15 @@
  }
 --- a/chrome/browser/ui/views/tabs/common/horizontal_tab_style_views.cc
 +++ b/chrome/browser/ui/views/tabs/common/horizontal_tab_style_views.cc
-@@ -39,6 +39,13 @@
+@@ -12,6 +12,7 @@
+ #include "base/memory/raw_ptr.h"
+ #include "base/numerics/safe_conversions.h"
+ #include "cc/paint/paint_flags.h"
++#include "cc/paint/path_effect.h"
+ #include "chrome/browser/themes/theme_properties.h"
+ #include "chrome/browser/ui/browser_window/public/browser_window_interface.h"
+ #include "chrome/browser/ui/color/chrome_color_id.h"
+@@ -39,6 +40,13 @@
  #include "ui/views/controls/separator.h"
  #include "ui/views/widget/widget.h"
  
@@ -85,7 +93,7 @@
  HorizontalTabStyleViews::HorizontalTabStyleViews(
      std::unique_ptr<TabStyleViewDelegate> delegate)
      : delegate_(std::move(delegate)) {
-@@ -98,10 +105,10 @@
+@@ -98,10 +106,10 @@
      float tab_height = GetLayoutConstant(LayoutConstant::kTabHeight) * scale;
  
      // The hit test extends the full height to make it easier to select tabs.
@@ -99,7 +107,7 @@
      }
  
      // Don't round the bottom corners to avoid creating dead space between tabs.
-@@ -188,6 +195,12 @@
+@@ -188,6 +196,12 @@
      return path.detach();
    }
  
@@ -112,7 +120,7 @@
    // Compute `extension` as the width outside the separators.  This is a fixed
    // value equal to the normal corner radius.
    const float extension = extension_corner_radius;
-@@ -349,6 +362,89 @@
+@@ -349,6 +363,89 @@
    return path.detach();
  }
  
@@ -202,7 +210,60 @@
  std::optional<SkPath> HorizontalTabStyleViews::GetChildClipPath(
      float paint_recording_scale) const {
    // Clip children based on the tab's fill path. This has no effect except when
-@@ -544,8 +640,9 @@
+@@ -375,6 +472,52 @@
+   } else {
+     PaintTabBackground(canvas, IsHoverAnimationActive(), std::nullopt);
+   }
++
++  const float loading_seconds = delegate_->GetGloopLoadingSeconds();
++  if (loading_seconds >= 0) {
++    PaintGloopLoadingRing(canvas, loading_seconds);
++  }
++}
++
++void HorizontalTabStyleViews::PaintGloopLoadingRing(gfx::Canvas* canvas,
++                                                    float seconds) const {
++  // Electron Gloop's ring: a 2.6 px periwinkle dash, 30% of the bubble's
++  // outline (at most 70 px), running round it at 125 px a second.
++  constexpr float kStroke = 2.6f;
++  const views::View* view = delegate_->GetView();
++  const float ext = tab_style()->GetBottomExtensionWidth();
++  gfx::RectF ring(
++      ext + kStroke * 0.6f,
++      GetLayoutConstant(LayoutConstant::kTabStripPadding) + kStroke * 0.6f,
++      view->width() - 2 * ext - kStroke * 1.2f,
++      kGloopBubbleHeight - kStroke * 1.2f);
++  if (ring.width() <= 0 || ring.height() <= 0) {
++    return;
++  }
++  gfx::ScopedCanvas scoped_canvas(canvas);
++  const float scale = canvas->UndoDeviceScaleFactor();
++  ring.Scale(scale);
++  const float radius = std::min(ring.width(), ring.height()) / 2;
++  const float perimeter = 2 * (ring.width() - 2 * radius) +
++                          2 * (ring.height() - 2 * radius) +
++                          2 * 3.14159265f * radius;
++  const float dash = std::min(perimeter * 0.3f, 70.f * scale);
++  const float period = std::max(0.9f, perimeter / scale / 125.f);
++  const float travelled =
++      std::fmod(seconds, period) / period * perimeter;
++  const SkScalar intervals[2] = {dash, perimeter - dash};
++
++  cc::PaintFlags flags;
++  flags.setAntiAlias(true);
++  flags.setStyle(cc::PaintFlags::kStroke_Style);
++  flags.setStrokeWidth(kStroke * scale);
++  flags.setStrokeCap(cc::PaintFlags::kRound_Cap);
++  flags.setColor(SkColorSetRGB(0x6E, 0x77, 0xE6));
++  flags.setPathEffect(
++      cc::PathEffect::MakeDash(intervals, 2, perimeter - travelled));
++  SkPathBuilder path;
++  path.addRRect(SkRRect::MakeRectXY(gfx::RectFToSkRect(ring), radius, radius));
++  canvas->DrawPath(path.detach(), flags);
+ }
+ 
+ void HorizontalTabStyleViews::PaintTabBackgroundWithImages(
+@@ -544,8 +687,9 @@
  
    const auto has_visible_background =
        [](const TabStyleViewDelegate* const delegate) {
@@ -214,7 +275,7 @@
                 (delegate->IsPinned() &&
                  tabs::IsNewHorizontalPinnedTabStylingEnabled());
        };
-@@ -669,8 +766,10 @@
+@@ -669,8 +813,10 @@
      return TabGroupUnderline::kStrokeThickness;
    }
  
@@ -226,7 +287,7 @@
    }
  
    if (delegate_->IsPinned() && tabs::IsNewHorizontalPinnedTabStylingEnabled()) {
-@@ -693,6 +792,11 @@
+@@ -693,6 +839,11 @@
      return true;
    }
  
@@ -238,7 +299,7 @@
    // In the active and selected cases, always paint the tab background. The fill
    // image may be transparent.
    if (selection_state == TabStyle::TabSelectionState::kActive ||
-@@ -902,12 +1006,10 @@
+@@ -902,12 +1053,10 @@
    // Get the width of the top of the tab by subtracting the width of the outer
    // corners.
    const int ideal_radius = tab_style()->GetTopCornerRadius();
@@ -257,12 +318,15 @@
  gfx::RectF HorizontalTabStyleViews::ScaleAndAlignBounds(
 --- a/chrome/browser/ui/views/tabs/common/horizontal_tab_style_views.h
 +++ b/chrome/browser/ui/views/tabs/common/horizontal_tab_style_views.h
-@@ -72,6 +72,12 @@
+@@ -72,6 +72,15 @@
    // Given a tab of width `width`, returns the radius to use for the corners.
    float GetTopCornerRadiusForWidth(int width) const;
  
 +  // Gloop: the active tab's bubble and its bridge into the toolbar card, in
 +  // the same pixel space as `aligned_bounds`.
++  // Gloop: the dash that runs around the bubble while the tab loads.
++  void PaintGloopLoadingRing(gfx::Canvas* canvas, float seconds) const;
++
 +  SkPath GetGloopActivePath(const gfx::RectF& aligned_bounds,
 +                            float scale,
 +                            const TabPathFlags& flags) const;
@@ -272,34 +336,42 @@
    // GetSeparatorOpacities().
 --- a/chrome/browser/ui/views/tabs/tab_style_views.h
 +++ b/chrome/browser/ui/views/tabs/tab_style_views.h
-@@ -73,6 +73,8 @@
+@@ -73,6 +73,11 @@
    virtual float GetHoverAnimationValue() const = 0;
    virtual float GetHoverOpacity() const = 0;
    virtual bool IsHoverAnimationActive() const = 0;
 +  // Gloop: how far the active tab's bridge into the toolbar has grown, 0-1.
 +  virtual float GetGloopBridgeProgress() const { return 1.f; }
++  // Gloop: seconds the tab has been loading (for the dash that runs around its
++  // bubble), or a negative number when it isn't loading.
++  virtual float GetGloopLoadingSeconds() const { return -1.f; }
    virtual BrowserFrameView* GetBrowserFrameView() const = 0;
    virtual BrowserWindowInterface* GetBrowserWindowInterface() const = 0;
    virtual bool IsGlassFrame() const = 0;
 --- a/chrome/browser/ui/views/tabs/tab.h
 +++ b/chrome/browser/ui/views/tabs/tab.h
-@@ -193,6 +193,10 @@
+@@ -193,6 +193,12 @@
    bool IsHoverAnimationActive() const;
    bool IsHovering() const;
  
 +  // Gloop: how far the bridge between this (active) tab's bubble and the
 +  // toolbar card has grown, 0 to 1 (eased).
 +  float GetGloopBridgeProgress() const;
++  // Gloop: seconds this tab has been loading, or -1 when it isn't.
++  float GetGloopLoadingSeconds() const;
 +
    // Returns the z-value of the tab, which should be used to paint them in
    // ascending order. Return values are in the range (0,
    // TabStyle::GetMaximumZValue()).
-@@ -323,6 +327,8 @@
+@@ -323,6 +329,11 @@
    gfx::Rect start_title_bounds_;
    gfx::Rect target_title_bounds_;
    gfx::LinearAnimation title_animation_;
 +  // Gloop: grows the bridge into the toolbar when the tab is picked.
 +  gfx::LinearAnimation gloop_bridge_animation_;
++  // Gloop: the loading dash runs while the page loads.
++  bool gloop_loading_ = false;
++  base::TimeDelta gloop_loading_elapsed_;
  
    // For narrow tabs, we show the alert icon or, if there is no alert icon, the
    // favicon even if it won't completely fit. In this case, we need to center
