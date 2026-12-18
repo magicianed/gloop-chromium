@@ -33,21 +33,23 @@
  }
  
  int TabStyle::GetBottomCornerRadius() const {
-@@ -272,6 +276,13 @@
+@@ -272,6 +276,15 @@
    SkColor color =
        GetTabBackgroundColor(state, hovered, frame_active, color_provider);
    if (!frame_glass) {
-+    // Gloop: inactive tabs are soft bubbles, halfway to their hover color.
++    // Gloop: inactive tabs are soft bubbles, part way to their hover color
++    // (Electron Gloop's: white at 42% on the frame, 72% hovered; 8% and 16%
++    // in dark mode).
 +    if (state == TabStyle::TabSelectionState::kInactive && !hovered) {
 +      return color_utils::AlphaBlend(
 +          GetTabBackgroundColor(state, /*hovered=*/true, frame_active,
 +                                color_provider),
-+          color, 0.5f);
++          color, color_utils::IsDark(color) ? 0.5f : 0.583f);
 +    }
      return color;
    }
  
-@@ -329,13 +340,17 @@
+@@ -329,13 +342,17 @@
  }
  
  gfx::Insets TabStyle::GetContentsInsets() const {
