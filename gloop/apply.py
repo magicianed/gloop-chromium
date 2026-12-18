@@ -129,6 +129,11 @@ EDITS = (
     ('components/performance_manager/user_tuning/prefs.cc',
      re.compile(r'kMemorySaverModeState, static_cast<int>\(MemorySaverModeState::kDisabled\)\);'),
      'kMemorySaverModeState, static_cast<int>(MemorySaverModeState::kEnabled));'),
+    # Memory Saver at its strongest ("Maximum" in Settings › Performance): tabs you haven't
+    # looked at in a while give all their memory back sooner (they reload when you return).
+    ('components/performance_manager/user_tuning/prefs.cc',
+     re.compile(r'kMemorySaverModeAggressiveness,\s*static_cast<int>\(MemorySaverModeAggressiveness::kMedium\)\);'),
+     'kMemorySaverModeAggressiveness,\n      static_cast<int>(MemorySaverModeAggressiveness::kAggressive));'),
     # Frames scrolled out of view (mostly ads) get background priority.
     ('components/performance_manager/features.cc',
      re.compile(r'"rendered_out_of_view_is_not_visible", false\}'),
