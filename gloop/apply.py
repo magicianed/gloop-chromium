@@ -134,6 +134,12 @@ EDITS = (
     ('components/performance_manager/user_tuning/prefs.cc',
      re.compile(r'kMemorySaverModeAggressiveness,\s*static_cast<int>\(MemorySaverModeAggressiveness::kMedium\)\);'),
      'kMemorySaverModeAggressiveness,\n      static_cast<int>(MemorySaverModeAggressiveness::kAggressive));'),
+    # Google's page process isn't kept running after you leave it (Chromium keeps it alive so the
+    # next search starts a few milliseconds sooner).
+    ('components/performance_manager/features.cc',
+     re.compile(r'BASE_FEATURE\(kKeepDefaultSearchEngineRendererAlive,\s*#if BUILDFLAG\(IS_ANDROID\)\s*'
+                r'base::FEATURE_DISABLED_BY_DEFAULT\s*#else\s*base::FEATURE_ENABLED_BY_DEFAULT\s*#endif\s*\);'),
+     'BASE_FEATURE(kKeepDefaultSearchEngineRendererAlive, base::FEATURE_DISABLED_BY_DEFAULT);'),
     # Frames scrolled out of view (mostly ads) get background priority.
     ('components/performance_manager/features.cc',
      re.compile(r'"rendered_out_of_view_is_not_visible", false\}'),
