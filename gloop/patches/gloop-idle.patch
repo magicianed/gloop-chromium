@@ -74,34 +74,38 @@
    const Member<EffectPaintPropertyNode> effect_;
 --- a/ui/views/controls/textfield/textfield.cc
 +++ b/ui/views/controls/textfield/textfield.cc
-@@ -3290,6 +3290,7 @@
+@@ -3288,8 +3288,17 @@
+                                     .is_zero();
+ }
  
++namespace {
++// Gloop: blinks since the blinking cursor last moved (see
++// OnCursorBlinkTimerFired). Compared, never dereferenced.
++const void* g_gloop_blinking = nullptr;
++int g_gloop_blinks = 0;
++}  // namespace
++
  void Textfield::StartBlinkingCursor() {
    DCHECK(ShouldBlinkCursor());
-+  gloop_cursor_blinks_ = 0;
++  g_gloop_blinking = this;
++  g_gloop_blinks = 0;
    cursor_blink_timer_.Start(
        FROM_HERE,
        ui::NativeTheme::GetInstanceForNativeUi()->caret_blink_interval(), this,
-@@ -3330,6 +3331,11 @@
+@@ -3330,6 +3339,16 @@
    cursor_view_->layer()->SetOpacity(new_opacity);
  #else
    cursor_view_->SetVisible(!cursor_view_->GetVisible());
 +  // Gloop: after 10 s in one place the cursor stops blinking and stays on (as
 +  // Windows' own text boxes do), so a focused address bar costs nothing.
-+  if (++gloop_cursor_blinks_ >= 20 && cursor_view_->GetVisible()) {
++  // (Only the focused text box blinks, so one count is enough.)
++  if (g_gloop_blinking != this) {
++    g_gloop_blinking = this;
++    g_gloop_blinks = 0;
++  }
++  if (++g_gloop_blinks >= 20 && cursor_view_->GetVisible()) {
 +    StopBlinkingCursor();
 +  }
  #endif
  }
  
---- a/ui/views/controls/textfield/textfield.h
-+++ b/ui/views/controls/textfield/textfield.h
-@@ -885,6 +885,8 @@
- 
-   // Insertion cursor repaint timer and visibility.
-   base::RepeatingTimer cursor_blink_timer_;
-+  // Gloop: blinks since the cursor last moved; after 10 s it stays on.
-+  int gloop_cursor_blinks_ = 0;
- 
-   // The drop cursor is a visual cue for where dragged text will be dropped.
-   bool drop_cursor_visible_ = false;
